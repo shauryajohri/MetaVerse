@@ -77,7 +77,7 @@ export default function DashShell({
             {!!t.badge && <span className="nav-badge">{t.badge}</span>}
           </a>
         ))}
-        <div className="nav-foot">Campus world · coming soon</div>
+        <div className="nav-foot">{home ? 'Campus: walk with WASD, press E at a room' : 'Campus world · coming soon'}</div>
       </nav>
 
       {open && (

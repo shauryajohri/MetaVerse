@@ -1,0 +1,69 @@
+/* The walkable college map behind the student dashboard */
+
+.college {
+  position: fixed;
+  inset: 0;
+}
+
+.college canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* centred in the part of the screen the side nav doesn't cover */
+.room-prompt,
+.walk-hint {
+  position: fixed;
+  z-index: 2;
+  bottom: 28px;
+  left: calc(50% + 110px);
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.room-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    inset 0 -5px 0 0 var(--paper-2),
+    4px 4px 0 0 rgba(8, 10, 22, 0.5);
+}
+
+.room-prompt:disabled {
+  cursor: default;
+}
+
+.room-prompt strong {
+  font-weight: 600;
+}
+
+.room-prompt span {
+  color: var(--ink-soft);
+}
+
+.walk-hint {
+  padding: 8px 14px;
+  font-size: 15px;
+  color: #e6e3f0;
+  background: rgba(22, 26, 44, 0.85);
+}
+
+.room-prompt kbd,
+.walk-hint kbd {
+  padding: 0 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}

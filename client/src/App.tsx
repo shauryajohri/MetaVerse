@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import PixelTown from './town/PixelTown';
+import CollegeMap from './campus/CollegeMap';
 import LoginPage from './pages/LoginPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
@@ -26,7 +27,8 @@ export default function App() {
 
   return (
     <>
-      <PixelTown />
+      {/* students walk the college interior; everyone else keeps the town as a backdrop */}
+      {user?.role === 'student' ? <CollegeMap user={user} /> : <PixelTown />}
       <div className="vignette" />
       {!checking &&
         (!user ? (

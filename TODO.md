@@ -4,17 +4,15 @@ Things we've agreed to do later. Move items to "Done" (or delete them) as they l
 
 ## Campus map
 
-- [ ] Buy **Modern Exteriors** by LimeZu — https://limezu.itch.io/modernexteriors ($2.50 on sale, normally $5, updates included)
-  - Download `Modern_Exteriors_v42.3` (222 MB, not the RPG Maker zip) and unzip into `assets/`
-  - License: use/edit freely, **no redistributing the raw files**, **credit required** (link to the pack)
-  - Keep the GitHub repo **private** while raw tile PNGs are in it
-- [ ] Decide the first campus layout (4–5 buildings + rough positions)
-  - DOCS.md: Classroom, Library, Club Room, Event Hall, Department Office
-  - README also lists: Labs, Admin Block, Auditorium, Cafeteria, Hostels, Parking, Placement Cell
-- [ ] Set up Phaser + Tiled pipeline: paint map in Tiled → export JSON → load in Phaser
-  - Walking avatar, collision layer, door trigger zones ("walk into the library → library opens")
-- [ ] Add LimeZu credit to the app and README
-- [ ] Later: buy **Modern Interiors** (separate pack) for building insides
+Inside first, outside later. The ground floor of the academic block is walkable: `client/public/maps/college.json` (open it in Tiled to edit) with Phaser in `client/src/campus/`. The art lives in `client/public/limezu/` and is git-ignored.
+
+- [ ] Buy the full **Modern Interiors** ($1.50+, https://limezu.itch.io/moderninteriors). We only have the free version: 4 characters, one small furniture sheet, and a non-commercial licence.
+- [ ] Polish the ground floor in Tiled: canteen, staff room, washrooms, stairs, doors, nicer library
+- [ ] Furniture depth: the avatar should walk *behind* tall things (shelves, desks), not always in front
+- [ ] Pick your avatar (it's chosen by user id for now) and show other students on the map in real time
+- [ ] More floors and blocks (stairs/doors that switch maps)
+- [ ] Outside campus: **Modern Exteriors** ($2.50 on sale, normally $5), laid out like the real GEHU campus (two domed blocks, the ground, courts, bus parking — noted from Google Maps)
+- [ ] Add the LimeZu credit to the app and README (required by the licence)
 
 ## Attendance & data
 
@@ -37,6 +35,8 @@ Things we've agreed to do later. Move items to "Done" (or delete them) as they l
 - [ ] Password reset flow (currently "ask your admin")
 
 ## Done
+
+- [x] Walkable college interior (academic block ground floor): Phaser + Tiled map, avatar, collisions, rooms that open their dashboard pages
 
 - [x] ERP-style records with demo data, modelled on the GEHU student portal: student fees (pay-now demo), exams & results, assignments, notices, grievances, placement, full profile and student card; teacher marks entry, assignments & review, notices, profile; admin fees, exams, notices, grievances, placement
 - [x] Teacher / mentor attendance marking (classes + PBL)
