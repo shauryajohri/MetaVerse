@@ -1,0 +1,255 @@
+/* Weekly timetable — builds on dashboard.css */
+
+.tt {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.tt th,
+.tt td {
+  padding: 4px;
+}
+
+.tt thead th {
+  padding: 10px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+}
+
+.tt thead .today {
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 0 var(--gold);
+}
+
+.tt .tt-time {
+  width: 58px;
+  text-align: center;
+}
+
+.tt-time strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.tt-time small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.tt tbody th,
+.tt tbody td {
+  border-top: 2px dashed var(--line);
+}
+
+.tt tbody td {
+  height: 68px; /* a table cell's height is its minimum */
+  border-left: 2px dashed var(--line);
+}
+
+.tt td.today {
+  background: rgba(244, 197, 66, 0.14);
+}
+
+.tt .tt-break td {
+  height: auto;
+  padding: 3px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  border-left: 0;
+}
+
+/* ---------- cells ---------- */
+
+.tt-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+}
+
+.tt-slot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--tint, #fff);
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.tt-slot strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tt-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tt-slot small {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* teacher's view: somebody else's class — there so you can see the period is taken */
+.tt-slot.other {
+  color: var(--ink-soft);
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+button.tt-slot {
+  cursor: pointer;
+}
+
+button.tt-slot:hover {
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    inset 0 -5px 0 0 var(--gold);
+}
+
+.tt-add {
+  flex: 1;
+  min-height: 24px;
+  font-size: 18px;
+  color: var(--line);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.tt-add:hover {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+button.tt-slot:focus-visible,
+.tt-add:focus-visible {
+  color: var(--ink);
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.tt-cell.crowded {
+  flex-flow: row wrap;
+  align-content: flex-start;
+}
+
+.crowded .tt-slot {
+  flex: none;
+  padding: 3px 6px;
+}
+
+.crowded .tt-slot strong {
+  font-size: 13px;
+}
+
+.crowded .tt-title,
+.crowded .tt-slot small {
+  display: none;
+}
+
+.crowded .tt-add {
+  flex: none;
+  width: 28px;
+}
+
+/* ---------- today + legend ---------- */
+
+.list li.tt-over {
+  opacity: 0.55;
+}
+
+.tt-legend .chip {
+  text-transform: none;
+}
+
+.tt-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* ---------- editor ---------- */
+
+.tt-dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    inset 0 -6px 0 0 var(--paper-2),
+    6px 6px 0 0 rgba(8, 10, 22, 0.5);
+}
+
+.tt-dialog::backdrop {
+  background: rgba(16, 20, 36, 0.6);
+}
+
+.tt-dialog form {
+  padding: 22px 24px 24px;
+}
+
+.tt-dialog h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tt-dialog .muted-text {
+  margin: 4px 0 16px;
+}
+
+.tt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tt-dialog .tt-actions + .muted-text {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+/* the student's side panel: room for the code and the room, not the full name */
+@container (max-width: 760px) {
+  .tt .tt-time {
+    width: 46px;
+  }
+
+  .tt-title {
+    display: none;
+  }
+
+  .tt-slot {
+    padding: 5px;
+  }
+
+  .tt-slot strong {
+    font-size: 13px;
+  }
+}

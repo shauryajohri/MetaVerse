@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from './auth.js';
-import { THRESHOLD, getRoster, getSessions, getTeacherClasses, isSessionDate, saveSession, teacherClass, today } from './academics.js';
+import { THRESHOLD, getClassReport, getRoster, getSessions, getTeacherClasses, isSessionDate, saveSession, teacherClass, today } from './academics.js';
 
-// Attendance marking. A teacher can only see and mark classes they teach or PBL
+// Attendance marking and reports. A teacher can only see and mark classes they teach or PBL
 // groups they mentor — every route re-checks ownership via teacherClass().
 export const teacherRouter = Router();
 teacherRouter.use(requireAuth, requireRole('teacher'));
@@ -21,6 +21,8 @@ function validDate(req, res, next) {
   if (date > today()) return res.status(400).json({ error: "You can't mark attendance for a future session." });
   next();
 }
+
+teacherRouter.get('/classes/:key/report', ownClass, (req, res) => res.json({ threshold: THRESHOLD, students: getClassReport(req.cls) }));
 
 teacherRouter.get('/classes/:key/sessions', ownClass, (req, res) => res.json({ sessions: getSessions(req.cls) }));
 

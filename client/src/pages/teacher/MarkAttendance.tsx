@@ -9,6 +9,7 @@ import {
   saveRoster,
 } from '../../api';
 import { fmtDate, tone } from '../student/ui';
+import ClassPicker from './ClassPicker';
 
 const STATE_LABEL = { pending: 'To mark', marked: 'Marked', demo: 'Earlier record' };
 
@@ -99,26 +100,7 @@ export default function MarkAttendance({
         <p>{pendingTotal ? `${pendingTotal} session${pendingTotal > 1 ? 's' : ''} waiting to be marked` : 'All caught up — every session is marked.'}</p>
       </header>
 
-      <div className="class-picker" role="radiogroup" aria-label="Class">
-        {classes.map((c) => (
-          <button
-            key={c.key}
-            role="radio"
-            aria-checked={c.key === key}
-            title={`${c.title} · ${c.subtitle}`}
-            className={`card class-card${c.key === key ? ' active' : ''}`}
-            onClick={() => pickClass(c.key)}
-          >
-            <span className="eyebrow">{c.kind === 'pbl' ? 'PBL group' : 'Class'}</span>
-            <strong>{c.kind === 'pbl' ? c.subtitle.replace('PBL group ', 'Group ') : c.title}</strong>
-            <small>{c.kind === 'pbl' ? c.title : c.subtitle}</small>
-            <span className="class-meta">
-              {c.students} students
-              {c.pending > 0 && <span className="chip in-progress">{c.pending} to mark</span>}
-            </span>
-          </button>
-        ))}
-      </div>
+      <ClassPicker classes={classes} value={key} onPick={pickClass} />
 
       {cls && (
         <section className="card flush marking">

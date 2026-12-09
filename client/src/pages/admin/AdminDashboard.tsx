@@ -1,6 +1,7 @@
 import type { User } from '../../api';
 import DashShell from '../DashShell';
 import Settings from '../Settings';
+import Timetable from '../Timetable';
 import { useHashTab } from '../useHashTab';
 import AdminOverview from './AdminOverview';
 import Monitoring from './Monitoring';
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'monitoring', label: 'Monitoring', icon: '▲' },
   { id: 'users', label: 'Users', icon: '☺' },
   { id: 'classes', label: 'Classes', icon: '▦' },
+  { id: 'timetable', label: 'Timetable', icon: '▤' },
   { id: 'settings', label: 'Settings', icon: '⚙' },
 ];
 
@@ -28,6 +30,8 @@ export default function AdminDashboard({ user, onLogout }: { user: User; onLogou
         <Users />
       ) : tab === 'classes' ? (
         <Classes />
+      ) : tab === 'timetable' ? (
+        <Timetable role="admin" />
       ) : (
         <Settings user={user} />
       )}

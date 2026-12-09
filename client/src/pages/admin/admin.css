@@ -7,6 +7,11 @@
   gap: 16px;
 }
 
+.head-actions {
+  display: flex;
+  gap: 10px;
+}
+
 .more {
   display: inline-block;
   margin-top: 10px;

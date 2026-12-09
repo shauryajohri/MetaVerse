@@ -1,6 +1,6 @@
 import { fetchAdminOverview, fetchStandings } from '../../api';
 import { Bar, Percent } from '../student/ui';
-import { useLoad } from './useLoad';
+import { useLoad } from '../useLoad';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

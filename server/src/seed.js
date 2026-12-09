@@ -57,7 +57,8 @@ export function seed() {
     { id: 3, rollNo: 'A0001', name: 'Demo Admin', role: 'admin', passwordHash: hash('admin123') },
   ];
 
-  // days: 0=Sun … 6=Sat. `rate` only drives the demo generator.
+  // days: 0=Sun … 6=Sat — the starting weekly pattern; academics.js lays it out as the first timetable.
+  // `rate` only drives the demo generator.
   // `faculty` is the display name used when no teacher account is assigned.
   const subjects = [
     { code: 'CS-501', name: 'Design & Analysis of Algorithms', faculty: 'Dr. Meenakshi Joshi', teacherId: null, days: [1, 3, 5], rate: 0.86 },
@@ -65,7 +66,7 @@ export function seed() {
     { code: 'CS-503', name: 'Computer Networks', faculty: 'Dr. Ankit Sharma', teacherId: null, days: [2, 4], rate: 0.76 },
     { code: 'CS-504', name: 'Operating Systems', faculty: 'Ms. Priya Kandari', teacherId: null, days: [1, 3, 4], rate: 0.8 },
     { code: 'CS-505', name: 'Machine Learning', faculty: 'Dr. Vikas Thapliyal', teacherId: null, days: [2, 5], rate: 0.93 },
-    { code: 'CS-551', name: 'DBMS Lab', faculty: null, teacherId: DEMO_TEACHER, days: [3], rate: 0.82 },
+    { code: 'CS-551', name: 'DBMS Lab', faculty: null, teacherId: DEMO_TEACHER, days: [3], rate: 0.82, room: 'CS Lab 2' },
   ].map((s) => ({ ...s, section: 'A' }));
 
   const pblGroups = [];

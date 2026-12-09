@@ -176,9 +176,44 @@ export const fetchAdminClasses = () => authed<AdminClasses>('/api/admin/classes'
 export const assignTeacher = (kind: 'subject' | 'pbl', id: string, teacherId: number | null) =>
   authed<Omit<AdminClasses, 'teachers'>>(`/api/admin/classes/${kind}/${encodeURIComponent(id)}/teacher`, json('PUT', { teacherId }));
 
+// ---- timetable (every role) ----
+
+export interface Slot {
+  id: number;
+  day: number; // 0=Sun … 6=Sat
+  period: number; // index into Timetable.periods
+  room: string;
+  key: string;
+  kind: 'subject' | 'pbl';
+  label: string;
+  title: string;
+  teacher: string;
+  mine: boolean; // a class this user attends or teaches
+  editable: boolean;
+}
+
+export interface Timetable {
+  days: number[];
+  periods: { start: string; end: string }[];
+  slots: Slot[];
+  /** Classes this user may put on the grid — empty for students. `room` is where the class usually meets. */
+  classes: (Pick<Slot, 'key' | 'kind' | 'label' | 'title' | 'teacher'> & { room: string })[];
+}
+
+export const fetchTimetable = () => authed<Timetable>('/api/timetable');
+export const saveSlot = (slot: Pick<Slot, 'key' | 'day' | 'period' | 'room'>, id?: number) =>
+  authed<Timetable>(id === undefined ? '/api/timetable' : `/api/timetable/${id}`, json(id === undefined ? 'POST' : 'PUT', slot));
+export const removeSlot = (id: number) => authed<Timetable>(`/api/timetable/${id}`, { method: 'DELETE' });
+
 const cls = (key: string) => `/api/teacher/classes/${encodeURIComponent(key)}/sessions`;
 
+export interface ClassReport {
+  threshold: number;
+  students: (Summary & { userId: number; rollNo: string; name: string; records: AttendanceRecord[] })[];
+}
+
 export const fetchTeacherClasses = () => authed<{ threshold: number; classes: TeacherClass[] }>('/api/teacher/classes');
+export const fetchClassReport = (key: string) => authed<ClassReport>(`/api/teacher/classes/${encodeURIComponent(key)}/report`);
 export const fetchSessions = (key: string) => authed<{ sessions: SessionInfo[] }>(cls(key));
 export const fetchRoster = (key: string, date: string) => authed<{ date: string; roster: RosterEntry[] }>(`${cls(key)}/${date}`);
 export const saveRoster = (key: string, date: string, statuses: Record<number, Status>) =>

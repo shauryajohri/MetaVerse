@@ -1,6 +1,6 @@
 import { type FormEvent, useMemo, useState } from 'react';
 import { type Role, createUser, fetchUsers, resetPassword } from '../../api';
-import { useLoad } from './useLoad';
+import { useLoad } from '../useLoad';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -11,8 +11,8 @@ const FILTERS = [
 
 const ID_HINT: Record<Role, string> = { student: 'Roll number, e.g. 2301025', teacher: 'Employee ID, e.g. T2001', admin: 'Admin ID, e.g. A0002' };
 
-function AddUser({ onDone }: { onDone: (msg: string) => void }) {
-  const [role, setRole] = useState<Role>('student');
+function AddUser({ initial, onDone }: { initial: Role; onDone: (msg: string) => void }) {
+  const [role, setRole] = useState(initial);
   const [rollNo, setRollNo] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +34,7 @@ function AddUser({ onDone }: { onDone: (msg: string) => void }) {
 
   return (
     <form className="card add-user" onSubmit={submit}>
-      <h3>Add a user</h3>
+      <h3>Add {role === 'admin' ? 'an' : 'a'} {role}</h3>
       <div className="form-grid">
         <label className="field">
           <span>Account type</span>
@@ -64,7 +64,7 @@ function AddUser({ onDone }: { onDone: (msg: string) => void }) {
         </div>
       )}
       <button className="btn-primary slim" disabled={busy || !rollNo || !name || password.length < 8}>
-        {busy ? 'ADDING…' : 'ADD USER'}
+        {busy ? 'ADDING…' : `ADD ${role.toUpperCase()}`}
       </button>
     </form>
   );
@@ -97,7 +97,7 @@ export default function Users() {
   const { data, error, reload } = useLoad(fetchUsers);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
   const [q, setQ] = useState('');
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Role | null>(null);
   const [resetting, setResetting] = useState<number | null>(null);
   const [note, setNote] = useState('');
 
@@ -110,7 +110,7 @@ export default function Users() {
 
   const done = (msg: string) => {
     setNote(msg);
-    setAdding(false);
+    setAdding(null);
     setResetting(null);
     reload();
   };
@@ -122,12 +122,23 @@ export default function Users() {
           <h2>Users</h2>
           <p>Students, teachers and admins who can log in.</p>
         </div>
-        <button className="btn-primary slim" onClick={() => setAdding((a) => !a)}>
-          {adding ? 'CANCEL' : '+ ADD USER'}
-        </button>
+        {adding ? (
+          <button className="btn-primary slim" onClick={() => setAdding(null)}>
+            CANCEL
+          </button>
+        ) : (
+          <div className="head-actions">
+            <button className="btn-primary slim" onClick={() => setAdding('student')}>
+              + ADD STUDENT
+            </button>
+            <button className="btn-primary slim" onClick={() => setAdding('teacher')}>
+              + ADD TEACHER
+            </button>
+          </div>
+        )}
       </header>
 
-      {adding && <AddUser onDone={done} />}
+      {adding && <AddUser initial={adding} onDone={done} />}
       {note && (
         <p className="banner ok" role="status">
           {note}

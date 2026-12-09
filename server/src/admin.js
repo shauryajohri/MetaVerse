@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from './auth.js';
-import { assignTeacher, getClassesAdmin, getOverview, getStudentStandings, teachingLoad } from './academics.js';
+import { assignTeacher, getClassesAdmin, getOverview, getStudentStandings, teacherClash, teachingLoad } from './academics.js';
 import { MIN_PASSWORD, createUser, findById, findByRollNo, publicUser, setPassword, usersByRole } from './users.js';
 
 export const adminRouter = Router();
@@ -54,6 +54,8 @@ adminRouter.put('/classes/:kind/:id/teacher', (req, res) => {
   const teacherId = req.body?.teacherId ?? null;
   if (kind !== 'subject' && kind !== 'pbl') return res.status(404).json({ error: 'Unknown class type.' });
   if (teacherId !== null && findById(teacherId)?.role !== 'teacher') return res.status(400).json({ error: 'That user is not a teacher.' });
+  const busy = teacherClash(kind, id, teacherId);
+  if (busy) return res.status(409).json({ error: busy });
   if (!assignTeacher(kind, id, teacherId)) return res.status(404).json({ error: 'Class not found.' });
   res.json(getClassesAdmin());
 });

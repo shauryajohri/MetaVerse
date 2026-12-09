@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fetchStandings } from '../../api';
 import { Percent } from '../student/ui';
-import { useLoad } from './useLoad';
+import { useLoad } from '../useLoad';
 
 const THRESHOLD = 75;
 

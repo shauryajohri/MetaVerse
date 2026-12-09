@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { assignTeacher, fetchAdminClasses } from '../../api';
-import { useLoad } from './useLoad';
+import { useLoad } from '../useLoad';
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -49,7 +49,7 @@ export default function Classes() {
     <>
       <header className="view-head">
         <h2>Classes & PBL groups</h2>
-        <p>Assign a teacher account to each class and PBL group. Only the assigned teacher can mark its attendance.</p>
+        <p>Assign a teacher account to each class and PBL group. The assigned teacher marks its attendance and can schedule it on the timetable.</p>
       </header>
 
       {note && (
@@ -76,7 +76,7 @@ export default function Classes() {
                   <strong>{s.name}</strong>
                   <small>{s.code}</small>
                 </td>
-                <td className="muted-inline">{s.days.map((d) => DAY[d]).join(', ')}</td>
+                <td className="muted-inline">{s.days.length ? s.days.map((d) => DAY[d]).join(', ') : <a href="#timetable">Not on the timetable</a>}</td>
                 <td>
                   <TeacherSelect value={s.teacherId} label={`Teacher for ${s.name}`} teachers={data.teachers} onChange={(id) => assign('subject', s.code, s.name, id)} />
                   {!s.teacherId && <small>Shown to students as: {s.faculty}</small>}

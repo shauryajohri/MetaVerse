@@ -19,7 +19,7 @@ const ROLES: Record<Role, { tab: string; title: [string, string]; lede: string; 
   student: {
     tab: 'STUDENT',
     title: ['Walk in,', "don't log in."],
-    lede: 'The campus is live. Sign in with your college roll number to enter.',
+    lede: 'Your timetable, attendance and PBL group. Sign in with your college roll number.',
     idLabel: 'College Roll Number',
     placeholder: 'e.g. 2301001',
     dev: '2301001 / student123',
@@ -27,7 +27,7 @@ const ROLES: Record<Role, { tab: string; title: [string, string]; lede: string; 
   teacher: {
     tab: 'TEACHER',
     title: ['Your classes', 'are waiting.'],
-    lede: 'Mark attendance, run PBL sessions and keep an eye on your students.',
+    lede: 'Set your timetable, mark attendance and keep an eye on your students.',
     idLabel: 'Employee ID',
     placeholder: 'e.g. T1001',
     dev: 'T1001 / teacher123',
@@ -35,7 +35,7 @@ const ROLES: Record<Role, { tab: string; title: [string, string]; lede: string; 
   admin: {
     tab: 'ADMIN',
     title: ['Campus', 'control room.'],
-    lede: 'Manage users, departments and the whole university from one place.',
+    lede: 'Add students and teachers, assign classes and set the timetable.',
     idLabel: 'Admin ID',
     placeholder: 'e.g. A0001',
     dev: 'A0001 / admin123',
