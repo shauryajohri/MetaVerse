@@ -5,3 +5,7 @@ dist/
 .claude/
 server/data/
 env/
+
+# LimeZu art packs (https://limezu.itch.io). Licensed to whoever bought them; sharing the files
+# isn't allowed, so they stay out of git. Each person unzips their own copy here.
+client/public/limezu/

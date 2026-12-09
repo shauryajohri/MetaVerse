@@ -100,6 +100,7 @@ Repo: https://github.com/shauryajohri/MetaVerse (private)
 3. `cd MetaVerse`
 4. `.\metaverse setup`
 5. `.\metaverse dev` → open http://localhost:5180
+6. **Art packs (not in git):** download LimeZu's [Modern Office](https://limezu.itch.io/modernoffice) and [Modern Interiors](https://limezu.itch.io/moderninteriors) yourself and unzip them into `client/public/limezu/modern-office/` and `client/public/limezu/modern-interiors-free/`. The licence doesn't allow sharing the files, so git ignores that folder.
 
 Optional — use `metaverse` from any folder (PowerShell, run once, then open a new terminal):
 
