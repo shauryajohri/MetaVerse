@@ -1,8 +1,18 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from './auth.js';
 import { THRESHOLD, getClassReport, getRoster, getSessions, getTeacherClasses, isSessionDate, saveSession, teacherClass, today } from './academics.js';
+import {
+  createAssignment,
+  deleteAssignment,
+  getAssignmentRoster,
+  getMarksSheet,
+  getTeacherAssignments,
+  getTeacherProfile,
+  reviewSubmission,
+  saveMarks,
+} from './records.js';
 
-// Attendance marking and reports. A teacher can only see and mark classes they teach or PBL
+// Attendance marking, reports, marks entry and assignments. A teacher can only see and mark classes they teach or PBL
 // groups they mentor — every route re-checks ownership via teacherClass().
 export const teacherRouter = Router();
 teacherRouter.use(requireAuth, requireRole('teacher'));
@@ -40,4 +50,31 @@ teacherRouter.put('/classes/:key/sessions/:date', ownClass, validDate, (req, res
   }
   saveSession(req.cls, req.params.date, statuses, req.user.id);
   res.json({ date: req.params.date, roster: getRoster(req.cls, req.params.date), sessions: getSessions(req.cls) });
+});
+
+// ---- profile, marks, assignments ----
+
+const change = (res, error, view) => (error ? res.status(400).json({ error }) : res.json(view()));
+
+teacherRouter.get('/profile', (req, res) => res.json(getTeacherProfile(req.user)));
+
+teacherRouter.get('/marks/:key', ownClass, (req, res) => {
+  const sheet = getMarksSheet(req.cls);
+  if (!sheet) return res.status(400).json({ error: 'Marks are entered for subjects, not PBL groups.' });
+  res.json(sheet);
+});
+teacherRouter.put('/marks/:key', ownClass, (req, res) => change(res, saveMarks(req.cls, req.body?.marks), () => getMarksSheet(req.cls)));
+
+teacherRouter.get('/assignments', (req, res) => res.json(getTeacherAssignments(req.user.id)));
+teacherRouter.post('/assignments', (req, res) => change(res, createAssignment(req.user, req.body), () => getTeacherAssignments(req.user.id)));
+teacherRouter.delete('/assignments/:id', (req, res) => change(res, deleteAssignment(req.user, Number(req.params.id)), () => getTeacherAssignments(req.user.id)));
+
+teacherRouter.get('/assignments/:id', (req, res) => {
+  const roster = getAssignmentRoster(req.user.id, Number(req.params.id));
+  if (!roster) return res.status(404).json({ error: 'Assignment not found.' });
+  res.json(roster);
+});
+teacherRouter.put('/assignments/:id/review/:userId', (req, res) => {
+  const id = Number(req.params.id);
+  change(res, reviewSubmission(req.user.id, id, Number(req.params.userId), req.body), () => getAssignmentRoster(req.user.id, id));
 });

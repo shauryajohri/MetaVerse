@@ -1,12 +1,22 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from './auth.js';
 import { assignTeacher, getClassesAdmin, getOverview, getStudentStandings, teacherClash, teachingLoad } from './academics.js';
+import {
+  createDrive,
+  getAdminExams,
+  getAdminExtras,
+  getAdminFees,
+  getAdminPlacement,
+  getAllGrievances,
+  setApplicationStatus,
+  updateGrievance,
+} from './records.js';
 import { MIN_PASSWORD, createUser, findById, findByRollNo, publicUser, setPassword, usersByRole } from './users.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('admin'));
 
-adminRouter.get('/overview', (_req, res) => res.json(getOverview()));
+adminRouter.get('/overview', (_req, res) => res.json({ ...getOverview(), ...getAdminExtras() }));
 
 adminRouter.get('/students', (_req, res) => res.json({ students: getStudentStandings() }));
 
@@ -59,3 +69,19 @@ adminRouter.put('/classes/:kind/:id/teacher', (req, res) => {
   if (!assignTeacher(kind, id, teacherId)) return res.status(404).json({ error: 'Class not found.' });
   res.json(getClassesAdmin());
 });
+
+// ---- fees, exams, grievances, placement ----
+
+const change = (res, error, view) => (error ? res.status(400).json({ error }) : res.json(view()));
+
+adminRouter.get('/fees', (_req, res) => res.json(getAdminFees()));
+adminRouter.get('/exams', (_req, res) => res.json(getAdminExams()));
+
+adminRouter.get('/grievances', (_req, res) => res.json(getAllGrievances()));
+adminRouter.put('/grievances/:id', (req, res) => change(res, updateGrievance(req.user, Number(req.params.id), req.body), getAllGrievances));
+
+adminRouter.get('/placement', (_req, res) => res.json(getAdminPlacement()));
+adminRouter.post('/placement', (req, res) => change(res, createDrive(req.body), getAdminPlacement));
+adminRouter.put('/placement/:id/applicants/:userId', (req, res) =>
+  change(res, setApplicationStatus(Number(req.params.id), Number(req.params.userId), req.body?.status), getAdminPlacement),
+);

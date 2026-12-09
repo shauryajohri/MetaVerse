@@ -31,7 +31,7 @@ const PERIODS = [
 
 // ---- demo generator -----------------------------------------------------------
 
-function hash(s) {
+export function hash(s) {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   // murmur3 finaliser — FNV alone clusters on strings that differ only at the end

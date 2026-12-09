@@ -7,6 +7,11 @@ import AdminOverview from './AdminOverview';
 import Monitoring from './Monitoring';
 import Users from './Users';
 import Classes from './Classes';
+import AdminExams from '../erp/AdminExams';
+import AdminFees from '../erp/AdminFees';
+import { AdminGrievances } from '../erp/Grievances';
+import Notices from '../erp/Notices';
+import { AdminPlacement } from '../erp/Placement';
 import './admin.css';
 
 const TABS = [
@@ -15,6 +20,11 @@ const TABS = [
   { id: 'users', label: 'Users', icon: '☺' },
   { id: 'classes', label: 'Classes', icon: '▦' },
   { id: 'timetable', label: 'Timetable', icon: '▤' },
+  { id: 'fees', label: 'Fees', icon: '₹' },
+  { id: 'exams', label: 'Exams', icon: '★' },
+  { id: 'notices', label: 'Notices', icon: '✉' },
+  { id: 'grievances', label: 'Grievances', icon: '!' },
+  { id: 'placement', label: 'Placement', icon: '↗' },
   { id: 'settings', label: 'Settings', icon: '⚙' },
 ];
 
@@ -32,6 +42,16 @@ export default function AdminDashboard({ user, onLogout }: { user: User; onLogou
         <Classes />
       ) : tab === 'timetable' ? (
         <Timetable role="admin" />
+      ) : tab === 'fees' ? (
+        <AdminFees />
+      ) : tab === 'exams' ? (
+        <AdminExams />
+      ) : tab === 'notices' ? (
+        <Notices />
+      ) : tab === 'grievances' ? (
+        <AdminGrievances />
+      ) : tab === 'placement' ? (
+        <AdminPlacement />
       ) : (
         <Settings user={user} />
       )}

@@ -21,6 +21,8 @@ Things we've agreed to do later. Move items to "Done" (or delete them) as they l
 - [ ] PostgreSQL schema + move users, students, attendance and PBL out of the in-memory store
 - [ ] Replace demo subjects/faculty with the real Semester 5 timetable
 - [ ] GEHU ERP import (records already carry a `source` field for this)
+- [ ] Swap the demo university records (fees, results, placement drives, personal details) for real ones — everything in `server/src/records.js` is made up
+- [ ] Still missing from the ERP: hostel, library, admit-card printing, teacher feedback forms, document upload
 
 ## Admin
 
@@ -36,6 +38,7 @@ Things we've agreed to do later. Move items to "Done" (or delete them) as they l
 
 ## Done
 
+- [x] ERP-style records with demo data, modelled on the GEHU student portal: student fees (pay-now demo), exams & results, assignments, notices, grievances, placement, full profile and student card; teacher marks entry, assignments & review, notices, profile; admin fees, exams, notices, grievances, placement
 - [x] Teacher / mentor attendance marking (classes + PBL)
 - [x] Login with Student / Teacher / Admin account types
 - [x] Admin dashboard: overview, attendance monitoring, users (add, reset password), assign teachers to classes/PBL, change own password

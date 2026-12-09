@@ -1,4 +1,5 @@
 import { fetchAdminOverview, fetchStandings } from '../../api';
+import { money } from '../erp/ui';
 import { Bar, Percent } from '../student/ui';
 import { useLoad } from '../useLoad';
 
@@ -47,6 +48,31 @@ export default function AdminOverview() {
             subjects / PBL groups with no teacher account — <a href="#classes">assign</a>
           </span>
         </div>
+      </div>
+
+      <div className="stats">
+        <a className="card stat stat-link" href="#fees">
+          <span className="stat-label">Fees outstanding</span>
+          <span className={`pct long ${o.fees.balance ? 'bad' : 'good'}`}>{money(o.fees.balance)}</span>
+          <span className="stat-sub">
+            {plural(o.fees.defaulters, 'student')} with dues · {money(o.fees.paid)} collected
+          </span>
+        </a>
+        <a className="card stat stat-link" href="#grievances">
+          <span className="stat-label">Open grievances</span>
+          <span className={`pct ${o.grievances.open ? 'warn' : 'good'}`}>{o.grievances.open}</span>
+          <span className="stat-sub">not resolved yet</span>
+        </a>
+        <a className="card stat stat-link" href="#placement">
+          <span className="stat-label">Placement drives</span>
+          <span className="pct neutral">{o.placement.open}</span>
+          <span className="stat-sub">open now · {plural(o.placement.applications, 'application')}</span>
+        </a>
+        <a className="card stat stat-link" href="#notices">
+          <span className="stat-label">Notices</span>
+          <span className="pct neutral">+</span>
+          <span className="stat-sub">post a circular to students or staff</span>
+        </a>
       </div>
 
       <div className="cols">

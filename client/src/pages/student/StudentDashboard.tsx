@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { type Attendance, type Pbl, type Profile, type User, fetchAttendance, fetchPbl, fetchProfile } from '../../api';
 import DashShell from '../DashShell';
 import Timetable from '../Timetable';
@@ -7,6 +7,12 @@ import Overview from './Overview';
 import AttendanceView from './AttendanceView';
 import PblView from './PblView';
 import ProfileView from './ProfileView';
+import Assignments from '../erp/Assignments';
+import Exams from '../erp/Exams';
+import Fees from '../erp/Fees';
+import { StudentGrievances } from '../erp/Grievances';
+import Notices from '../erp/Notices';
+import { StudentPlacement } from '../erp/Placement';
 
 // 'campus' is the bare map; the rest open as a panel over it
 const TABS = [
@@ -14,9 +20,26 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: '◆' },
   { id: 'timetable', label: 'Timetable', icon: '▤' },
   { id: 'attendance', label: 'Attendance', icon: '▦' },
+  { id: 'assignments', label: 'Assignments', icon: '✎' },
+  { id: 'exams', label: 'Exams', icon: '★' },
+  { id: 'fees', label: 'Fees', icon: '₹' },
   { id: 'pbl', label: 'PBL', icon: '⚑' },
+  { id: 'notices', label: 'Notices', icon: '✉' },
+  { id: 'grievances', label: 'Grievances', icon: '!' },
+  { id: 'placement', label: 'Placement', icon: '↗' },
   { id: 'profile', label: 'Profile', icon: '☺' },
 ];
+
+// sections that load their own data, so they don't wait for the profile/attendance fetch
+const SELF_LOADING: Record<string, () => ReactNode> = {
+  timetable: () => <Timetable role="student" />,
+  assignments: () => <Assignments />,
+  exams: () => <Exams />,
+  fees: () => <Fees />,
+  notices: () => <Notices />,
+  grievances: () => <StudentGrievances />,
+  placement: () => <StudentPlacement />,
+};
 
 interface Data {
   profile: Profile;
@@ -39,8 +62,8 @@ export default function StudentDashboard({ user, onLogout }: { user: User; onLog
 
   return (
     <DashShell user={user} onLogout={onLogout} tabs={TABS} active={tab} home="campus">
-      {tab === 'timetable' ? (
-        <Timetable role="student" />
+      {SELF_LOADING[tab] ? (
+        SELF_LOADING[tab]()
       ) : error ? (
         <section className="card">
           <h3>Couldn't load your records</h3>

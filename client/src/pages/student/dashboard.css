@@ -75,16 +75,20 @@
   grid-area: nav;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 14px;
+  gap: 4px;
+  padding: 16px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   background: rgba(22, 26, 44, 0.82);
 }
 
 .sidenav a {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
-  padding: 11px 12px;
+  padding: 8px 12px;
   font-size: 18px;
   color: #e6e3f0;
   text-decoration: none;

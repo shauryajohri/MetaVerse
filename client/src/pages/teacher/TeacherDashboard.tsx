@@ -6,9 +6,13 @@ import Timetable from '../Timetable';
 import { useHashTab } from '../useHashTab';
 import MarkAttendance from './MarkAttendance';
 import Reports from './Reports';
+import Notices from '../erp/Notices';
+import TeacherAssignments from '../erp/TeacherAssignments';
+import TeacherMarks from '../erp/TeacherMarks';
+import TeacherProfile from '../erp/TeacherProfile';
 import './teacher.css';
 
-const TABS = ['attendance', 'reports', 'timetable', 'settings'];
+const TABS = ['attendance', 'marks', 'assignments', 'reports', 'timetable', 'notices', 'profile', 'settings'];
 
 export default function TeacherDashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const tab = useHashTab(TABS);
@@ -28,11 +32,15 @@ export default function TeacherDashboard({ user, onLogout }: { user: User; onLog
   const pending = data?.classes.reduce((n, c) => n + c.pending, 0) ?? 0;
   const tabs = [
     { id: 'attendance', label: 'Attendance', icon: '▦', badge: pending },
+    { id: 'marks', label: 'Marks', icon: '★' },
+    { id: 'assignments', label: 'Assignments', icon: '✎' },
     { id: 'reports', label: 'Reports', icon: '▲' },
     { id: 'timetable', label: 'Timetable', icon: '▤' },
+    { id: 'notices', label: 'Notices', icon: '✉' },
+    { id: 'profile', label: 'Profile', icon: '☺' },
     { id: 'settings', label: 'Settings', icon: '⚙' },
   ];
-  const onClasses = tab === 'attendance' || tab === 'reports';
+  const onClasses = tab === 'attendance' || tab === 'reports' || tab === 'marks';
 
   return (
     <DashShell user={user} onLogout={onLogout} tabs={tabs} active={tab}>
@@ -46,6 +54,9 @@ export default function TeacherDashboard({ user, onLogout }: { user: User; onLog
         />
       )}
       {tab === 'settings' && <Settings user={user} />}
+      {tab === 'assignments' && <TeacherAssignments />}
+      {tab === 'notices' && <Notices />}
+      {tab === 'profile' && <TeacherProfile />}
 
       {!onClasses ? null : error ? (
         <section className="card">
@@ -68,6 +79,7 @@ export default function TeacherDashboard({ user, onLogout }: { user: User; onLog
             <MarkAttendance key={rev} classes={data.classes} threshold={data.threshold} onSaved={load} />
           </div>
           {tab === 'reports' && <Reports classes={data.classes} />}
+          {tab === 'marks' && <TeacherMarks classes={data.classes} />}
         </>
       )}
     </DashShell>
