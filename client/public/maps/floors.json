@@ -17,7 +17,7 @@
     {
       "id": "1",
       "name": "1st floor",
-      "title": "School of Engineering, VC & Registrar, seminar hall, Labs 1–2",
+      "title": "School of Engineering: LT-101 & LT-102, VC & Registrar, seminar hall, Labs 1–2",
       "map": "floor-1.json"
     },
     {
@@ -29,7 +29,7 @@
     {
       "id": "3",
       "name": "3rd floor",
-      "title": "School of Computing (CSE), Mac lab, electronics & electrical labs",
+      "title": "School of Computing (CSE): LT-301, Mac lab, electronics & electrical labs",
       "map": "floor-3.json"
     },
     {

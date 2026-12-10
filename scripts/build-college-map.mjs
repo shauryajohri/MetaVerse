@@ -113,6 +113,8 @@ const BOOKSHELVES = ['bookshelf1', 'bookshelf2', 'bookshelf3', 'bookshelf4', 'bo
 
 const KINDS = {
   classroom: { floor: 'woodBrown', walls: 'white', opens: 'timetable', label: 'Timetable' },
+  lt: { floor: 'woodBrown', walls: 'white', opens: 'timetable', label: 'Timetable' }, // lecture theatre: the big B.Tech rooms
+  washroom: { floor: 'lightTile', walls: 'white', opens: null, label: '' },
   lab: { floor: 'carpetGrey', walls: 'grey', opens: 'assignments', label: 'Assignments' },
   science: { floor: 'lightTile', walls: 'grey', opens: 'assignments', label: 'Assignments' },
   library: { floor: 'carpetBrown', walls: 'brick', opens: 'notices', label: 'Notices' },
@@ -133,7 +135,8 @@ const KINDS = {
 };
 
 // ---- the building, floor by floor ---------------------------------------------------------------------
-// Each wing is 27 tiles wide; rooms list their widths (neighbours share a wall, so widths overlap by one).
+// North wings are 27 tiles wide, south wings 22 (the washrooms sit between them and the core).
+// Rooms list their widths; neighbours share a wall, so widths overlap by one and the last room fills the wing.
 // `opens`/`label` on a room override its kind (e.g. the fees counter opens Fees).
 
 const R = (name, kind, w, extra = {}) => ({ name, kind, w, ...extra });
@@ -146,8 +149,8 @@ const FLOORS = [
     corridor: 'stone',
     northLeft: [R('Parking', 'parking', 27)],
     northRight: [R('Mechanical Dept', 'classroom', 14), R('Workshop', 'workshop', 14)],
-    southLeft: [R('Parking', 'parking', 27)],
-    southRight: [R('Canteen', 'canteen', 27)],
+    southLeft: [R('Parking', 'parking', 22)],
+    southRight: [R('Canteen', 'canteen', 22)],
     hall: R('Basement Hall', 'hall', 12, { label: 'Lifts and stairs to every floor' }),
   },
   {
@@ -157,20 +160,20 @@ const FLOORS = [
     corridor: 'lightTile',
     northLeft: [R('Admission Cell', 'counter', 14, { opens: 'profile', label: 'Profile' }), R('Fees Counter', 'counter', 14, { opens: 'fees', label: 'Fees' })],
     northRight: [R('Exam Cell', 'counter', 14, { opens: 'exams', label: 'Exams' }), R('Placement & Alumni', 'counter', 14, { opens: 'placement', label: 'Placement' })],
-    southLeft: [R('Central Library', 'library', 27)],
-    southRight: [R('Meeting Hall', 'seminar', 11), R('Pharmacy G-01', 'classroom', 9), R('Wi-Fi Zone', 'hall', 9, { label: 'Sit and use the campus Wi-Fi' })],
-    hall: R('Main Hall', 'hall', 12, { label: 'Welcome to GEHU — the main entrance is behind you' }),
+    southLeft: [R('Central Library', 'library', 22)],
+    southRight: [R('Meeting Hall', 'seminar', 12), R('Pharmacy G-01', 'classroom', 11)],
+    hall: R('Main Hall', 'hall', 12, { label: 'Welcome to GEHU — the Wi-Fi zone is right here' }),
     entrance: true,
   },
   {
     id: '1',
     name: '1st floor',
-    title: 'School of Engineering, VC & Registrar, seminar hall, Labs 1–2',
+    title: 'School of Engineering: LT-101 & LT-102, VC & Registrar, seminar hall, Labs 1–2',
     corridor: 'lightTile',
     northLeft: [R('VC Office', 'office', 9), R('Registrar', 'office', 9), R('ID Card Desk', 'counter', 11, { opens: 'profile', label: 'Profile' })],
-    northRight: [R('Seminar Hall', 'seminar', 14), R('Computer Lab 1', 'lab', 14)],
-    southLeft: [R('Central Library (upper)', 'library', 27, { door: false, label: 'Enter from the ground floor' })],
-    southRight: [R('Computer Lab 2', 'lab', 14), R('Engineering E-101', 'classroom', 14)],
+    northRight: [R('LT-101 (B.Tech)', 'lt', 14), R('LT-102 (B.Tech)', 'lt', 14)],
+    southLeft: [R('Central Library (upper)', 'library', 22, { door: false, label: 'Enter from the ground floor' })],
+    southRight: [R('Seminar Hall', 'seminar', 8), R('Computer Lab 1', 'lab', 8), R('Computer Lab 2', 'lab', 8)],
     hall: R('Engineering Lounge', 'hall', 12),
   },
   {
@@ -180,19 +183,19 @@ const FLOORS = [
     corridor: 'lightTile',
     northLeft: [R('Pharmacognosy Lab', 'science', 9), R('Pharmaceutics Lab', 'science', 9), R('Pharmacology Lab', 'science', 11)],
     northRight: [R('Animation Lecture A', 'classroom', 9), R('Animation Lecture B', 'classroom', 9), R('Digital Design Lab', 'studio', 11)],
-    southLeft: [R('Journalism & Mass Comm', 'classroom', 14), R('Pharma Chemistry Lab', 'science', 14)],
-    southRight: [R('Fine Arts Studio', 'design', 14), R('Fine Arts HOD', 'office', 7), R('Finance Room', 'office', 8, { opens: 'fees', label: 'Fees' })],
+    southLeft: [R('Journalism & Mass Comm', 'classroom', 12), R('Pharma Chemistry Lab', 'science', 11)],
+    southRight: [R('Fine Arts Studio', 'design', 8), R('Fine Arts HOD', 'office', 8), R('Finance Room', 'office', 8, { opens: 'fees', label: 'Fees' })],
     hall: R('Art Gallery', 'hall', 12, { label: 'Student paintings of the Himalayas' }),
   },
   {
     id: '3',
     name: '3rd floor',
-    title: 'School of Computing (CSE), Mac lab, electronics & electrical labs',
+    title: 'School of Computing (CSE): LT-301, Mac lab, electronics & electrical labs',
     corridor: 'lightTile',
     northLeft: [R('Computer Lab 3', 'lab', 14), R('Computer Lab 4', 'lab', 14)],
     northRight: [R('CSE Staff Room', 'staff', 14), R('Mac Lab', 'lab', 14)],
-    southLeft: [R('Classroom 301', 'classroom', 9), R('Classroom 302', 'classroom', 9), R('Classroom 303', 'classroom', 11)],
-    southRight: [R('Basic Electronics Lab', 'science', 14), R('Basic Electrical Lab', 'science', 14)],
+    southLeft: [R('LT-301 (B.Tech)', 'lt', 12), R('Classroom 301', 'classroom', 11)],
+    southRight: [R('Basic Electronics Lab', 'science', 12), R('Basic Electrical Lab', 'science', 11)],
     hall: R('Temples of Uttarakhand', 'hall', 12, { label: 'A gallery by the Fine Arts students' }),
   },
   {
@@ -202,8 +205,8 @@ const FLOORS = [
     corridor: 'lightTile',
     northLeft: [R('Fashion Design Studio', 'design', 14), R('Fashion Display Room', 'design', 14)],
     northRight: [R('Physics Lab', 'science', 14), R('Chemistry Lab', 'science', 14)],
-    southLeft: [R('Computer Lab 5', 'lab', 9), R('Computer Lab 11', 'lab', 9), R('Computer Lab 12', 'lab', 11)],
-    southRight: [R('School of Commerce', 'classroom', 14), R('Commerce Staff Room', 'staff', 14)],
+    southLeft: [R('Computer Lab 5', 'lab', 8), R('Computer Lab 11', 'lab', 8), R('Computer Lab 12', 'lab', 8)],
+    southRight: [R('School of Commerce', 'classroom', 12), R('Commerce Staff Room', 'staff', 11)],
     hall: R('Fourth Floor Lounge', 'hall', 12),
   },
   {
@@ -213,8 +216,8 @@ const FLOORS = [
     corridor: 'lightTile',
     northLeft: [R('Law Classroom', 'classroom', 9), R('Moot Court', 'moot', 9), R('Law Library', 'library', 11)],
     northRight: [R('Auditorium', 'auditorium', 27)],
-    southLeft: [R('Library & Reading Area', 'library', 14), R('Mass Comm Studio', 'studio', 14)],
-    southRight: [R('Computer Lab 6', 'lab', 9), R('Staff Room', 'staff', 9), R('School of Management', 'classroom', 11)],
+    southLeft: [R('Library & Reading Area', 'library', 12), R('Mass Comm Studio', 'studio', 11)],
+    southRight: [R('Computer Lab 6', 'lab', 8), R('Staff Room', 'staff', 8), R('School of Management', 'classroom', 8)],
     hall: R('Rooftop View Lounge', 'hall', 12, { label: 'The best view of Dehradun' }),
   },
 ];
@@ -224,6 +227,8 @@ const NORTH = { y: 0, h: 16 }; // rooms north of the corridor
 const CORRIDOR = { y: 15, h: 8 };
 const SOUTH = { y: 22, h: 16 };
 const WING_W = 27;
+const WC_W = 6; // each washroom, between a south wing and the core
+const SOUTH_W = WING_W - WC_W + 1;
 const LEFT_X = 0;
 const CORE_X = 26; // the stair-and-lift core between the wings
 const CORE_W = 12;
@@ -250,18 +255,20 @@ function buildFloor(F) {
     rooms.push(room);
     return room;
   };
-  const wing = (list, x0, band, side) => {
+  const wing = (list, x0, band, side, width = WING_W) => {
     let x = x0;
     list.forEach((r, i) => {
-      const w = i === list.length - 1 ? x0 + WING_W - x : r.w; // the last room fills the wing
+      const w = i === list.length - 1 ? x0 + width - x : r.w; // the last room fills the wing
       addRoom(r, x, band.y, w, band.h, side);
       x += w - 1;
     });
   };
   wing(F.northLeft, LEFT_X, NORTH, 'N');
   wing(F.northRight, RIGHT_X, NORTH, 'N');
-  wing(F.southLeft, LEFT_X, SOUTH, 'S');
-  wing(F.southRight, RIGHT_X, SOUTH, 'S');
+  wing(F.southLeft, LEFT_X, SOUTH, 'S', SOUTH_W);
+  addRoom(R("Boys' Washroom", 'washroom', WC_W, { label: 'Boys only' }), LEFT_X + SOUTH_W - 1, SOUTH.y, WC_W, SOUTH.h, 'S');
+  addRoom(R("Girls' Washroom", 'washroom', WC_W, { label: 'Girls only' }), RIGHT_X, SOUTH.y, WC_W, SOUTH.h, 'S');
+  wing(F.southRight, RIGHT_X + WC_W - 1, SOUTH, 'S', SOUTH_W);
   const lifts = addRoom(R('Stairs & Lifts', 'lifts', CORE_W), CORE_X, NORTH.y, CORE_W, NORTH.h, 'N');
   const hall = addRoom(F.hall, CORE_X, SOUTH.y, CORE_W, SOUTH.h, 'S');
   const corridor = { name: 'Corridor', kind: 'corridor', x: 0, y: CORRIDOR.y, w: W, h: CORRIDOR.h, floor: F.corridor, walls: 'white' };
@@ -288,7 +295,8 @@ function buildFloor(F) {
   for (const r of rooms) {
     if (r.door === false) continue;
     const isCore = r === lifts || r === hall;
-    const dx = isCore ? OPENING.x : r.x + Math.floor(r.w / 2) - 1;
+    // narrow rooms get their door near one side, so the furniture has a full block to sit in
+    const dx = isCore ? OPENING.x : r.w <= 9 && r.kind !== 'washroom' ? r.x + 1 : r.x + Math.floor(r.w / 2) - 1;
     const dw = isCore ? OPENING.w : 2;
     const y = r.side === 'N' ? r.y + r.h - 1 : r.y;
     doorway(dx, y, dw, corridor);
@@ -369,7 +377,7 @@ function buildFloor(F) {
     const ix0 = r.x + 1, ix1 = r.x + r.w - 2;
     const iy0 = r.y + 3, iy1 = r.y + r.h - 2; // below the two face rows
     const faceY = r.y + 1;
-    if (r.door?.w === 2) reserve(r.door.x, iy0, 2, iy1 - iy0 + 1);
+    if (r.door?.w === 2) reserve(r.door.x, iy0, 2, r.kind === 'washroom' ? 3 : iy1 - iy0 + 1);
     furnish(r, { ix0, ix1, iy0, iy1, faceY, place, hang, rug, reserve });
   }
 
@@ -397,6 +405,13 @@ function buildFloor(F) {
     obj({ name: r.name, type: 'zone', x: (r.x + 1) * T, y: (r.y + 3) * T, width: (r.w - 2) * T, height: (r.h - 4) * T, properties: props({ opens: r.opens, label: r.label }) });
     const signX = r.door?.x !== undefined ? (r.door.x + r.door.w / 2) * T : (r.x + r.w / 2) * T;
     obj({ name: r.name, type: 'sign', x: signX, y: r.side === 'N' ? (r.y + r.h + 2.6) * T : (r.y - 0.4) * T, point: true });
+  }
+  // washroom fittings aren't in the tile packs: the scene draws them and makes them solid
+  for (const r of rooms.filter((x) => x.kind === 'washroom')) {
+    const x0 = r.x + 1, bottom = r.y + r.h - 2;
+    for (const dx of [0, 2]) obj({ name: 'Stall', type: 'stall', x: (x0 + dx) * T, y: (bottom - 2) * T, width: 2 * T, height: 3 * T });
+    for (const dy of [2, 3, 4]) obj({ name: 'Sink', type: 'sink', x: x0 * T, y: (r.y + 3 + dy) * T, width: T, height: T });
+    for (const dy of [2, 3, 4]) obj({ name: 'Sink', type: 'sink', x: (r.x + r.w - 2) * T, y: (r.y + 3 + dy) * T, width: T, height: T });
   }
   obj({ name: 'Stairs', type: 'stairs', x: STAIRS.x * T, y: STAIRS.y * T, width: STAIRS.w * T, height: STAIRS.h * T, properties: props({ label: 'Walk up or down a floor' }) });
   obj({ name: 'stairs', type: 'arrive', x: (STAIRS.x + STAIRS.w / 2) * T, y: (STAIRS.y + STAIRS.h + 1.5) * T, point: true });
@@ -478,6 +493,16 @@ function furnish(r, { ix0, ix1, iy0, iy1, faceY, place, hang, rug }) {
       place('teacherDesk', ix0 + 1, iy0);
       grid('schoolDesk', 1, 2, ix0 + 1, iy0 + 3, 2, 2);
       place('plantTall', ix1, iy0);
+      break;
+    case 'lt':
+      // big B.Tech lecture theatre: lectern, two boards and a projector screen, rows of desks
+      hang('boardBlank', ix0, faceY);
+      hang('chalkboard', ix0 + 2, faceY);
+      hang('boardBlank', ix1 - 1, faceY);
+      hang('aircon', ix1 - 4, faceY);
+      place('teacherDesk', ix0 + 1, iy0);
+      place('plantTall', ix1, iy0);
+      grid('schoolDesk', 1, 2, ix0, iy0 + 3, 2, 2);
       break;
     case 'lab':
       hang('boardChart', ix0 + 1, faceY);

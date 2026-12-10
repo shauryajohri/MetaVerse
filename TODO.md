@@ -8,7 +8,8 @@ Inside first, outside later. The GEHU main building is walkable, all 7 floors (b
 
 - [ ] Check the floors against the real building and move rooms that are in the wrong place (edit `FLOORS` in `scripts/build-college-map.mjs`, or the floor's .json in Tiled)
 - [ ] Buy the full **Modern Interiors** ($1.50+, https://limezu.itch.io/moderninteriors). We only have the free version: 4 characters, one small furniture sheet, and a non-commercial licence.
-- [ ] Add washrooms, doors and the B.Tech lecture theatres (LT) — the videos don't say which floor the LTs are on
+- [ ] Check where the lecture theatres really are: LT-101/102 (1st floor) and LT-301 (3rd) are a best guess — the videos only say they're the big B.Tech rooms
+- [ ] Doors that open and close (doorways are open gaps for now)
 - [ ] Furniture depth: the avatar should walk *behind* tall things (shelves, desks), not always in front
 - [ ] Pick your avatar (it's chosen by user id for now) and show other students on the map in real time
 - [ ] Other blocks: the Agriculture building (BBA, B.Com, B.Sc classes) and the new B.Tech building
@@ -37,6 +38,7 @@ Inside first, outside later. The GEHU main building is walkable, all 7 floors (b
 
 ## Done
 
+- [x] Washrooms (boys and girls, every floor) and B.Tech lecture theatres
 - [x] Walkable GEHU main building, 7 floors joined by stairs and lifts: Phaser + Tiled maps, avatar, collisions, rooms that open their dashboard pages
 
 - [x] ERP-style records with demo data, modelled on the GEHU student portal: student fees (pay-now demo), exams & results, assignments, notices, grievances, placement, full profile and student card; teacher marks entry, assignments & review, notices, profile; admin fees, exams, notices, grievances, placement

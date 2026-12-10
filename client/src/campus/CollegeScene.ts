@@ -159,6 +159,15 @@ export class CollegeScene extends Phaser.Scene {
         case 'liftdoor':
           drawLiftDoor(art, rect);
           break;
+        case 'stall':
+        case 'sink': {
+          // washroom fittings: drawn here and solid
+          (o.type === 'stall' ? drawStall : drawSink)(art, rect);
+          const block = this.add.zone(rect.centerX, rect.centerY, rect.width, rect.height);
+          this.physics.add.existing(block, true);
+          this.built.push(block, this.physics.add.collider(this.player, block));
+          break;
+        }
         case 'sign':
           // 21px text at 1/3 scale stays crisp under the 3× camera zoom
           this.built.push(
@@ -248,6 +257,23 @@ function drawLiftDoor(g: Phaser.GameObjects.Graphics, r: Phaser.Geom.Rectangle) 
   g.fillStyle(0x23253a).fillRect(r.centerX - 1, r.y + 7, 2, r.height - 7); // gap between the doors
   g.fillStyle(0x10131f).fillRect(r.x + 6, r.y + 3, r.width - 12, 3); // floor display
   g.fillStyle(0x5bbf52).fillRect(r.centerX - 2, r.y + 4, 4, 1);
+}
+
+function drawStall(g: Phaser.GameObjects.Graphics, r: Phaser.Geom.Rectangle) {
+  g.fillStyle(0x23253a).fillRect(r.x, r.y, r.width, r.height); // partition outline
+  g.fillStyle(0xb8bfd0).fillRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4); // partition
+  g.fillStyle(0x9aa3b8).fillRect(r.x + 2, r.y + 2, r.width - 4, 4); // top rail
+  g.fillStyle(0x6f5b8f).fillRect(r.x + 6, r.y + 10, r.width - 12, r.height - 12); // door
+  g.fillStyle(0x8a76a8).fillRect(r.x + 7, r.y + 11, r.width - 14, r.height - 14);
+  g.fillStyle(0xf4c542).fillRect(r.right - 10, r.centerY + 2, 2, 3); // handle
+}
+
+function drawSink(g: Phaser.GameObjects.Graphics, r: Phaser.Geom.Rectangle) {
+  g.fillStyle(0x23253a).fillRect(r.x + 1, r.y + 2, r.width - 2, r.height - 3); // counter outline
+  g.fillStyle(0xdfe3ec).fillRect(r.x + 2, r.y + 3, r.width - 4, r.height - 5); // counter
+  g.fillStyle(0xffffff).fillRect(r.x + 4, r.y + 6, r.width - 8, 6); // basin
+  g.fillStyle(0x8fd3f4).fillRect(r.x + 5, r.y + 8, r.width - 10, 3); // water
+  g.fillStyle(0x55586e).fillRect(r.centerX - 1, r.y + 3, 2, 3); // tap
 }
 
 export function startCollege(parent: HTMLElement, hooks: CollegeHooks, avatar: string): College {
