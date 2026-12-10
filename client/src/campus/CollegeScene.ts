@@ -1,45 +1,70 @@
 import * as Phaser from 'phaser';
 
-// The college interior: a Tiled map (client/public/maps/college.json, built by
-// scripts/build-college-map.mjs) with a walking avatar. Walls and furniture are solid;
-// walking into a room's zone tells React, which offers to open that room's page.
+// The GEHU main building: one Tiled map per floor (client/public/maps/, built by
+// scripts/build-college-map.mjs) and a walking avatar. Walls and furniture are solid; walking into a
+// room tells React, which offers that room's page. Stairs and lifts move you between floors.
+
+export interface Floor {
+  id: string;
+  name: string;
+  title: string;
+  map: string;
+}
+
+export type Via = 'spawn' | 'stairs' | 'lift-boys' | 'lift-girls';
 
 export interface Room {
   name: string;
-  opens: string | null; // dashboard section, e.g. 'notices'; null for the exit
+  kind: 'room' | 'exit' | 'stairs' | 'lift';
+  opens: string | null; // dashboard section, e.g. 'notices'
   label: string;
+  via?: Via; // for stairs and lifts: where you'll arrive on the next floor
 }
 
 export interface CollegeHooks {
-  /** Called when the avatar walks into a different room (null = corridor). */
+  onFloors: (floors: Floor[]) => void;
+  onFloor: (floor: Floor) => void;
+  /** The avatar walked into a different room (null = corridor). */
   onRoom: (room: Room | null) => void;
-  /** Pressing E / Enter / Space in a room. */
+  /** E / Enter / Space inside a room, on the stairs or at a lift. */
   onOpen: (room: Room) => void;
-  /** False while a panel is open or the user is typing, so keys go to the page instead. */
+  /** False while a panel or the lift menu is open, or the user is typing. */
   isActive: () => boolean;
 }
 
-const MAP_URL = 'maps/college.json'; // relative, so the desktop build can load it from file://
-const CHAR_DIR = 'limezu/modern-interiors-free/Characters_free/';
+export interface College {
+  goTo: (floorId: string, via: Via) => void;
+  destroy: () => void;
+}
 
+const MAPS = 'maps/'; // relative, so the desktop build can load from file://
+const CHAR_DIR = 'limezu/modern-interiors-free/Characters_free/';
 const ZOOM = 3;
 const SPEED = 72; // map pixels per second
 const FRAMES = 6; // animation frames per direction
-const DIRS = ['right', 'up', 'left', 'down'] as const; // order of the rows in LimeZu's character strips
+const DIRS = ['right', 'up', 'left', 'down'] as const; // row order in LimeZu's character strips
 type Dir = (typeof DIRS)[number];
 
 interface Zone extends Room {
   rect: Phaser.Geom.Rectangle;
 }
 
+type Props = { name: string; value: string }[] | undefined;
+const prop = (o: Phaser.Types.Tilemaps.TiledObject, name: string) => (o.properties as Props)?.find((p) => p.name === name)?.value ?? null;
+
 export class CollegeScene extends Phaser.Scene {
   private hooks: CollegeHooks;
   private avatar: string;
+  private floors: Floor[] = [];
+  private floor: Floor | null = null;
   private player!: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private zones: Zone[] = [];
   private current: Zone | null = null;
   private facing: Dir = 'up';
+  private built: { destroy(): void }[] = []; // everything that belongs to the floor on screen
+  private ready = false;
+  private pending: [string, Via] | null = null;
 
   constructor(hooks: CollegeHooks, avatar: string) {
     super('college');
@@ -48,70 +73,123 @@ export class CollegeScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.tilemapTiledJSON('college', MAP_URL);
+    this.load.json('floors', `${MAPS}floors.json`);
     for (const kind of ['run', 'idle_anim']) {
       this.load.spritesheet(`${this.avatar}-${kind}`, `${CHAR_DIR}${this.avatar}_${kind}_16x16.png`, { frameWidth: 16, frameHeight: 32 });
     }
   }
 
   create() {
-    // tileset images are listed inside the map, so load them once the map is in
-    const map = this.cache.tilemap.get('college').data as { tilesets: { name: string; image: string }[] };
-    const base = new URL(MAP_URL, document.baseURI);
-    for (const t of map.tilesets) this.load.image(t.name, new URL(t.image, base).href);
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.build());
+    const list = this.cache.json.get('floors') as { start: string; floors: Floor[] };
+    this.floors = list.floors;
+    this.hooks.onFloors(this.floors);
+    for (const f of this.floors) this.load.tilemapTiledJSON(`floor-${f.id}`, `${MAPS}${f.map}`);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      // every floor uses the same tilesets; load their images once
+      const first = this.cache.tilemap.get(`floor-${this.floors[0].id}`).data as { tilesets: { name: string; image: string }[] };
+      const base = new URL(MAPS, document.baseURI);
+      for (const t of first.tilesets) this.load.image(t.name, new URL(t.image, base).href);
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.start(list.start));
+      this.load.start();
+    });
     this.load.start();
   }
 
-  private build() {
-    const map = this.make.tilemap({ key: 'college' });
+  private start(floorId: string) {
+    this.makeAnimations();
+    this.player = this.physics.add.sprite(0, 0, `${this.avatar}-idle_anim`).setDepth(10);
+    this.player.body.setSize(10, 6).setOffset(3, 25); // just the feet, so you can stand in front of things
+    this.player.setCollideWorldBounds(true);
+
+    // no key capture: when a panel is open, W or the arrows must still reach the page
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ENTER,SPACE', false) as Record<string, Phaser.Input.Keyboard.Key>;
+    const open = () => {
+      if (this.current && this.hooks.isActive() && (this.current.opens || this.current.kind === 'stairs' || this.current.kind === 'lift')) this.hooks.onOpen(this.current);
+    };
+    for (const k of ['E', 'ENTER', 'SPACE']) this.keys[k].on('down', open);
+
+    this.ready = true;
+    const [id, via] = this.pending ?? [floorId, 'spawn'];
+    this.build(id, via);
+  }
+
+  /** Move to another floor, arriving at the lift or stairs you took. */
+  goTo(floorId: string, via: Via) {
+    if (!this.ready) this.pending = [floorId, via];
+    else if (floorId !== this.floor?.id) this.build(floorId, via);
+  }
+
+  private build(floorId: string, via: Via) {
+    const floor = this.floors.find((f) => f.id === floorId);
+    if (!floor) return;
+    for (const thing of this.built) thing.destroy();
+    this.built = [];
+    this.zones = [];
+
+    const map = this.make.tilemap({ key: `floor-${floor.id}` });
+    this.built.push(map);
     const tilesets = map.tilesets.map((t) => map.addTilesetImage(t.name, t.name)!).filter(Boolean);
-    const solid: Phaser.Tilemaps.TilemapLayer[] = [];
     for (const l of map.layers) {
       const layer = map.createLayer(l.name, tilesets) as Phaser.Tilemaps.TilemapLayer;
-      if (l.properties && (l.properties as { name: string; value: unknown }[]).some((p) => p.name === 'collides' && p.value)) {
+      if ((l.properties as Props)?.some((p) => p.name === 'collides' && p.value)) {
         layer.setCollisionByExclusion([-1]);
-        solid.push(layer);
+        this.built.push(this.physics.add.collider(this.player, layer));
       }
     }
 
     const objects = map.getObjectLayer('Zones')?.objects ?? [];
-    const prop = (o: Phaser.Types.Tilemaps.TiledObject, name: string) => (o.properties as { name: string; value: string }[] | undefined)?.find((p) => p.name === name)?.value ?? null;
+    const art = this.add.graphics().setDepth(5);
+    this.built.push(art);
     for (const o of objects) {
-      if (o.type === 'zone' || o.type === 'exit') {
-        this.zones.push({ name: o.name, opens: prop(o, 'opens'), label: prop(o, 'label') ?? o.name, rect: new Phaser.Geom.Rectangle(o.x!, o.y!, o.width!, o.height!) });
-      } else if (o.type === 'sign') {
-        // 21px text shown at 1/3 scale stays crisp under the 3× camera zoom
-        this.add
-          .text(o.x!, o.y!, o.name, { fontFamily: '"Pixelify Sans", monospace', fontSize: '21px', color: '#ffffff', backgroundColor: '#23253acc', padding: { x: 6, y: 2 } })
-          .setOrigin(0.5)
-          .setScale(1 / ZOOM)
-          .setDepth(20);
+      const rect = new Phaser.Geom.Rectangle(o.x!, o.y!, o.width!, o.height!);
+      switch (o.type) {
+        case 'zone':
+          this.zones.push({ name: o.name, kind: 'room', opens: prop(o, 'opens'), label: prop(o, 'label') ?? '', rect });
+          break;
+        case 'exit':
+          this.zones.push({ name: o.name, kind: 'exit', opens: null, label: prop(o, 'label') ?? '', rect });
+          break;
+        case 'stairs':
+          this.zones.push({ name: o.name, kind: 'stairs', opens: null, label: prop(o, 'label') ?? '', via: 'stairs', rect });
+          drawStairs(art, rect);
+          break;
+        case 'lift':
+          this.zones.push({ name: o.name, kind: 'lift', opens: null, label: prop(o, 'label') ?? '', via: prop(o, 'lift') as Via, rect });
+          break;
+        case 'liftdoor':
+          drawLiftDoor(art, rect);
+          break;
+        case 'sign':
+          // 21px text at 1/3 scale stays crisp under the 3× camera zoom
+          this.built.push(
+            this.add
+              .text(o.x!, o.y!, o.name, { fontFamily: '"Pixelify Sans", monospace', fontSize: '21px', color: '#ffffff', backgroundColor: '#23253acc', padding: { x: 6, y: 2 } })
+              .setOrigin(0.5)
+              .setScale(1 / ZOOM)
+              .setDepth(20),
+          );
+          break;
       }
     }
 
-    const spawn = objects.find((o) => o.type === 'spawn');
-    this.makeAnimations();
-    this.player = this.physics.add.sprite(spawn?.x ?? map.widthInPixels / 2, spawn?.y ?? map.heightInPixels / 2, `${this.avatar}-idle_anim`);
-    this.player.setDepth(10);
-    this.player.body.setSize(10, 6).setOffset(3, 25); // just the feet, so you can stand in front of things
-    for (const layer of solid) this.physics.add.collider(this.player, layer);
+    const arrive = objects.find((o) => o.type === 'arrive' && o.name === via) ?? objects.find((o) => o.type === 'arrive' && o.name === 'stairs');
+    this.player.setPosition(arrive?.x ?? map.widthInPixels / 2, (arrive?.y ?? map.heightInPixels / 2) - 12);
+    this.player.setVelocity(0, 0);
+    this.facing = 'down';
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    this.player.setCollideWorldBounds(true);
-    this.player.anims.play(`${this.avatar}-idle-${this.facing}`);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     cam.setZoom(ZOOM);
     cam.roundPixels = true;
     cam.startFollow(this.player, true, 0.2, 0.2);
+    cam.centerOn(this.player.x, this.player.y);
+    cam.flash(180, 16, 20, 36);
 
-    // no key capture: when a panel is open, typing W or arrows must reach the inputs
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ENTER,SPACE', false) as Record<string, Phaser.Input.Keyboard.Key>;
-    const open = () => {
-      if (this.current?.opens && this.hooks.isActive()) this.hooks.onOpen(this.current);
-    };
-    for (const k of ['E', 'ENTER', 'SPACE']) this.keys[k].on('down', open);
+    this.floor = floor;
+    this.current = null;
+    this.hooks.onFloor(floor);
+    this.hooks.onRoom(null);
   }
 
   private makeAnimations() {
@@ -123,12 +201,11 @@ export class CollegeScene extends Phaser.Scene {
   }
 
   update() {
-    if (!this.player) return;
+    if (!this.ready || !this.floor) return;
     const k = this.keys;
-    const active = this.hooks.isActive();
     let vx = 0;
     let vy = 0;
-    if (active) {
+    if (this.hooks.isActive()) {
       if (k.A.isDown || k.LEFT.isDown) vx -= 1;
       if (k.D.isDown || k.RIGHT.isDown) vx += 1;
       if (k.W.isDown || k.UP.isDown) vy -= 1;
@@ -136,29 +213,55 @@ export class CollegeScene extends Phaser.Scene {
     }
     const len = Math.hypot(vx, vy) || 1;
     this.player.setVelocity((vx / len) * SPEED, (vy / len) * SPEED);
-
     if (vx || vy) this.facing = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up';
     this.player.anims.play(`${this.avatar}-${vx || vy ? 'walk' : 'idle'}-${this.facing}`, true);
 
-    // which room are the feet in?
+    // which room are the feet in? stairs and lifts first, they sit inside the core room
     const feet = this.player.body.center;
-    const zone = this.zones.find((z) => z.rect.contains(feet.x, feet.y)) ?? null;
+    const inside = this.zones.filter((z) => z.rect.contains(feet.x, feet.y));
+    const zone = inside.find((z) => z.kind === 'stairs' || z.kind === 'lift') ?? inside[0] ?? null;
     if (zone !== this.current) {
       this.current = zone;
-      this.hooks.onRoom(zone && { name: zone.name, opens: zone.opens, label: zone.label });
+      this.hooks.onRoom(zone && { name: zone.name, kind: zone.kind, opens: zone.opens, label: zone.label, via: zone.via });
     }
   }
 }
 
-export function startCollege(parent: HTMLElement, hooks: CollegeHooks, avatar: string) {
-  return new Phaser.Game({
+// ---- stairs and lift doors aren't in the tile packs, so they're drawn ------------------------------
+
+function drawStairs(g: Phaser.GameObjects.Graphics, r: Phaser.Geom.Rectangle) {
+  const step = 6;
+  g.fillStyle(0x3a3d52).fillRect(r.x, r.y, r.width, r.height);
+  for (let y = r.y, i = 0; y < r.bottom; y += step, i++) {
+    g.fillStyle(i % 2 ? 0xc9c6d8 : 0xe8e5f2).fillRect(r.x + 3, y, r.width - 6, step - 1);
+    g.fillStyle(0x8d8aa3).fillRect(r.x + 3, y + step - 1, r.width - 6, 1); // step edge
+  }
+  g.fillStyle(0x23253a).fillRect(r.x, r.y, 3, r.height).fillRect(r.right - 3, r.y, 3, r.height); // rails
+  g.fillStyle(0xf4c542).fillTriangle(r.centerX - 5, r.y + 12, r.centerX + 5, r.y + 12, r.centerX, r.y + 5); // up arrow
+  g.fillTriangle(r.centerX - 5, r.bottom - 12, r.centerX + 5, r.bottom - 12, r.centerX, r.bottom - 5); // down arrow
+}
+
+function drawLiftDoor(g: Phaser.GameObjects.Graphics, r: Phaser.Geom.Rectangle) {
+  g.fillStyle(0x23253a).fillRect(r.x + 1, r.y + 2, r.width - 2, r.height - 2); // frame
+  g.fillStyle(0xaeb4c6).fillRect(r.x + 3, r.y + 7, r.width / 2 - 4, r.height - 7); // left door
+  g.fillStyle(0x9aa1b6).fillRect(r.centerX + 1, r.y + 7, r.width / 2 - 4, r.height - 7); // right door
+  g.fillStyle(0x23253a).fillRect(r.centerX - 1, r.y + 7, 2, r.height - 7); // gap between the doors
+  g.fillStyle(0x10131f).fillRect(r.x + 6, r.y + 3, r.width - 12, 3); // floor display
+  g.fillStyle(0x5bbf52).fillRect(r.centerX - 2, r.y + 4, 4, 1);
+}
+
+export function startCollege(parent: HTMLElement, hooks: CollegeHooks, avatar: string): College {
+  const scene = new CollegeScene(hooks, avatar);
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     backgroundColor: '#1d2433',
     pixelArt: true,
     scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
     physics: { default: 'arcade', arcade: { debug: false } },
-    scene: new CollegeScene(hooks, avatar),
+    scene,
     banner: false,
   });
+  if (import.meta.env.DEV) (window as unknown as { college?: CollegeScene }).college = scene; // poke at it from the console
+  return { goTo: (id, via) => scene.goTo(id, via), destroy: () => game.destroy(true) };
 }

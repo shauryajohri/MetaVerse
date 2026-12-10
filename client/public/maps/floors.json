@@ -1,0 +1,48 @@
+{
+  "building": "GEHU Dehradun — main building",
+  "start": "G",
+  "floors": [
+    {
+      "id": "B",
+      "name": "Basement",
+      "title": "Canteen, parking, Mechanical & workshop",
+      "map": "floor-B.json"
+    },
+    {
+      "id": "G",
+      "name": "Ground floor",
+      "title": "Main entrance, admissions, fees, exams, placement, Central Library",
+      "map": "floor-G.json"
+    },
+    {
+      "id": "1",
+      "name": "1st floor",
+      "title": "School of Engineering, VC & Registrar, seminar hall, Labs 1–2",
+      "map": "floor-1.json"
+    },
+    {
+      "id": "2",
+      "name": "2nd floor",
+      "title": "Pharmacy, Mass Communication, Animation & Gaming, Fine Arts",
+      "map": "floor-2.json"
+    },
+    {
+      "id": "3",
+      "name": "3rd floor",
+      "title": "School of Computing (CSE), Mac lab, electronics & electrical labs",
+      "map": "floor-3.json"
+    },
+    {
+      "id": "4",
+      "name": "4th floor",
+      "title": "Fashion Design, Commerce, Physics & Chemistry, Labs 5, 11, 12",
+      "map": "floor-4.json"
+    },
+    {
+      "id": "5",
+      "name": "5th floor",
+      "title": "School of Law, Management, auditorium, library, Lab 6",
+      "map": "floor-5.json"
+    }
+  ]
+}

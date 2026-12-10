@@ -1,20 +1,24 @@
-// Generates client/public/maps/college.json: the ground floor of the academic block, as a Tiled map.
+// Generates the GEHU Dehradun main building, one Tiled map per floor:
+//   client/public/maps/floors.json   the list of floors
+//   client/public/maps/floor-B.json  basement … floor-5.json  5th floor
 //
 //   node scripts/build-college-map.mjs
 //
-// This is the first draft. Once you start editing the map in Tiled (https://www.mapeditor.org),
-// the .json becomes the source of truth — don't re-run this script, or your edits are lost.
+// Which department is on which floor comes from student campus-tour videos (there are no public
+// floor plans); where each room sits within a floor is our own arrangement. Once you edit a floor
+// in Tiled (https://www.mapeditor.org) that .json is the source of truth — remove its entry from
+// FLOORS below (or stop running this script) so your edits aren't overwritten.
 //
-// The art isn't in git (LimeZu licence): the map only stores tile numbers and relative paths to
+// The art isn't in git (LimeZu licence): maps only store tile numbers and relative paths to
 // client/public/limezu/, which everyone unzips themselves (see COMMANDS.md).
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const T = 16; // pixels per tile
-const W = 58; // map size in tiles
-const H = 38;
+const W = 64; // building width in tiles
+const H = 40; // two rows below the south wall show the outside of the building
 
-// ---- tilesets ----------------------------------------------------------------------
+// ---- tilesets ---------------------------------------------------------------------------------
 // id = row * 16 + column on each 16-column sheet; gid = firstgid + id.
 
 const SHEETS = {
@@ -32,10 +36,8 @@ for (const s of Object.values(SHEETS)) {
 const gid = (sheet, id) => SHEETS[sheet].firstgid + id;
 const at = (sheet, col, row) => gid(sheet, row * SHEETS[sheet].cols + col);
 
-// ---- room builder pieces --------------------------------------------------------------
-
-// Floors repeat as 3×2 blocks (left column of the block, top row).
-const FLOORS = {
+// Floors repeat as 3×2 blocks: [left column, top row] of the block.
+const FLOORS_TILES = {
   lightTile: [10, 5],
   paleTile: [13, 5],
   carpetGrey: [10, 7],
@@ -43,24 +45,20 @@ const FLOORS = {
   stone: [10, 9],
   woodBrown: [13, 9],
   carpetRed: [10, 11],
-  brick: [13, 11],
+  redTile: [13, 11],
 };
 const floorGid = (type, x, y) => {
-  const [c, r] = FLOORS[type];
+  const [c, r] = FLOORS_TILES[type];
   return at('rb', c + (x % 3), r + (y % 2));
 };
-
-// Wall faces, two tiles tall: [left, middle, right, single] columns on the top row; bottom row is +1 row.
+// Wall faces, two tiles tall: [left, middle, right, single] columns; bottom row is the next row.
 const FACES = { lavender: 5, grey: 7, brick: 9, white: 11 };
 const faceGid = (colour, piece, lower) => at('rb', { left: 0, mid: 1, right: 2, single: 3 }[piece], FACES[colour] + (lower ? 1 : 0));
-
-// Wall tops (the white band seen from above), picked by which sides face open space.
+// Wall tops (the white band seen from above), by which sides face open space.
 const TOP = { none: 59, t: 43, l: 58, r: 60, tl: 42, tr: 44, lr: 27, tlr: 28 };
 
-// ---- furniture stamps: [sheet, col, row, w, h] -------------------------------------------------------
-
+// Furniture stamps: [sheet, col, row, w, h]
 const S = {
-  // Modern Office
   desk: ['mo', 7, 30, 3, 2],
   deskWhite: ['mo', 1, 30, 3, 2],
   deskGrey: ['mo', 10, 28, 3, 2],
@@ -91,7 +89,6 @@ const S = {
   snacks: ['mo', 4, 24, 2, 2],
   printer: ['mo', 8, 24, 1, 2],
   coffeeStation: ['mo', 10, 38, 2, 3],
-  // Modern Interiors (free)
   chalkboard: ['mi', 10, 40, 2, 2],
   teacherDesk: ['mi', 5, 36, 2, 2],
   globe: ['mi', 13, 36, 1, 2],
@@ -110,294 +107,504 @@ const S = {
   rugGreen: ['mi', 0, 42, 3, 2],
   rugBlue: ['mi', 3, 42, 3, 2],
 };
+const BOOKSHELVES = ['bookshelf1', 'bookshelf2', 'bookshelf3', 'bookshelf4', 'bookshelf5', 'bookshelf6'];
 
-// ---- the plan -----------------------------------------------------------------------
-// Rooms are outer rectangles (walls included); neighbours share a wall line.
-// `opens` is the dashboard section a room leads to; the scene shows it when you walk in.
+// ---- room kinds: look, and which dashboard page the room opens ---------------------------------
 
-const ROOMS = [
-  { id: 'class101', name: 'Classroom 101', x: 0, y: 0, w: 16, h: 14, floor: 'woodBrown', walls: 'white', door: { side: 'S', at: 11 }, opens: 'timetable', label: 'Timetable' },
-  { id: 'class102', name: 'Classroom 102', x: 15, y: 0, w: 16, h: 14, floor: 'woodBrown', walls: 'white', door: { side: 'S', at: 26 }, opens: 'attendance', label: 'Attendance' },
-  { id: 'lab', name: 'Computer Lab', x: 30, y: 0, w: 16, h: 14, floor: 'carpetGrey', walls: 'grey', door: { side: 'S', at: 33 }, opens: 'assignments', label: 'Assignments' },
-  { id: 'hod', name: 'HOD Office', x: 45, y: 0, w: 13, h: 14, floor: 'carpetRed', walls: 'lavender', door: { side: 'S', at: 48 }, opens: 'grievances', label: 'Grievances' },
-  { id: 'corridor', name: 'Corridor', x: 0, y: 13, w: 58, h: 8, floor: 'stone', walls: 'white' },
-  { id: 'library', name: 'Library', x: 0, y: 20, w: 18, h: 16, floor: 'carpetBrown', walls: 'brick', door: { side: 'N', at: 13 }, opens: 'notices', label: 'Notices' },
-  { id: 'lobby', name: 'Lobby', x: 17, y: 20, w: 14, h: 16, floor: 'paleTile', walls: 'white', door: { side: 'N', at: 21, width: 6 }, entrance: { at: 22, width: 4 }, opens: 'overview', label: 'Overview' },
-  { id: 'exams', name: 'Exam Cell', x: 30, y: 20, w: 10, h: 16, floor: 'carpetGrey', walls: 'lavender', door: { side: 'N', at: 33 }, opens: 'exams', label: 'Exams' },
-  { id: 'accounts', name: 'Accounts', x: 39, y: 20, w: 10, h: 16, floor: 'carpetGrey', walls: 'lavender', door: { side: 'N', at: 42 }, opens: 'fees', label: 'Fees' },
-  { id: 'placement', name: 'Placement Cell', x: 48, y: 20, w: 10, h: 16, floor: 'lightTile', walls: 'grey', door: { side: 'N', at: 51 }, opens: 'placement', label: 'Placement' },
+const KINDS = {
+  classroom: { floor: 'woodBrown', walls: 'white', opens: 'timetable', label: 'Timetable' },
+  lab: { floor: 'carpetGrey', walls: 'grey', opens: 'assignments', label: 'Assignments' },
+  science: { floor: 'lightTile', walls: 'grey', opens: 'assignments', label: 'Assignments' },
+  library: { floor: 'carpetBrown', walls: 'brick', opens: 'notices', label: 'Notices' },
+  office: { floor: 'carpetRed', walls: 'lavender', opens: 'grievances', label: 'Grievances' },
+  staff: { floor: 'carpetBrown', walls: 'lavender', opens: 'grievances', label: 'Grievances' },
+  counter: { floor: 'paleTile', walls: 'white', opens: 'overview', label: 'Overview' },
+  seminar: { floor: 'carpetRed', walls: 'lavender', opens: 'notices', label: 'Notices' },
+  moot: { floor: 'woodBrown', walls: 'brick', opens: 'timetable', label: 'Timetable' },
+  auditorium: { floor: 'carpetRed', walls: 'brick', opens: 'notices', label: 'Notices' },
+  studio: { floor: 'carpetGrey', walls: 'grey', opens: 'assignments', label: 'Assignments' },
+  design: { floor: 'woodBrown', walls: 'white', opens: 'assignments', label: 'Assignments' },
+  canteen: { floor: 'redTile', walls: 'brick', opens: null, label: 'Grab a samosa between classes' },
+  workshop: { floor: 'stone', walls: 'grey', opens: 'assignments', label: 'Assignments' },
+  parking: { floor: 'stone', walls: 'grey', opens: null, label: 'Student and staff parking' },
+  hall: { floor: 'paleTile', walls: 'white', opens: null, label: '' },
+  lifts: { floor: 'paleTile', walls: 'white', opens: null, label: '' },
+  corridor: { floor: 'lightTile', walls: 'white' },
+};
+
+// ---- the building, floor by floor ---------------------------------------------------------------------
+// Each wing is 27 tiles wide; rooms list their widths (neighbours share a wall, so widths overlap by one).
+// `opens`/`label` on a room override its kind (e.g. the fees counter opens Fees).
+
+const R = (name, kind, w, extra = {}) => ({ name, kind, w, ...extra });
+
+const FLOORS = [
+  {
+    id: 'B',
+    name: 'Basement',
+    title: 'Canteen, parking, Mechanical & workshop',
+    corridor: 'stone',
+    northLeft: [R('Parking', 'parking', 27)],
+    northRight: [R('Mechanical Dept', 'classroom', 14), R('Workshop', 'workshop', 14)],
+    southLeft: [R('Parking', 'parking', 27)],
+    southRight: [R('Canteen', 'canteen', 27)],
+    hall: R('Basement Hall', 'hall', 12, { label: 'Lifts and stairs to every floor' }),
+  },
+  {
+    id: 'G',
+    name: 'Ground floor',
+    title: 'Main entrance, admissions, fees, exams, placement, Central Library',
+    corridor: 'lightTile',
+    northLeft: [R('Admission Cell', 'counter', 14, { opens: 'profile', label: 'Profile' }), R('Fees Counter', 'counter', 14, { opens: 'fees', label: 'Fees' })],
+    northRight: [R('Exam Cell', 'counter', 14, { opens: 'exams', label: 'Exams' }), R('Placement & Alumni', 'counter', 14, { opens: 'placement', label: 'Placement' })],
+    southLeft: [R('Central Library', 'library', 27)],
+    southRight: [R('Meeting Hall', 'seminar', 11), R('Pharmacy G-01', 'classroom', 9), R('Wi-Fi Zone', 'hall', 9, { label: 'Sit and use the campus Wi-Fi' })],
+    hall: R('Main Hall', 'hall', 12, { label: 'Welcome to GEHU — the main entrance is behind you' }),
+    entrance: true,
+  },
+  {
+    id: '1',
+    name: '1st floor',
+    title: 'School of Engineering, VC & Registrar, seminar hall, Labs 1–2',
+    corridor: 'lightTile',
+    northLeft: [R('VC Office', 'office', 9), R('Registrar', 'office', 9), R('ID Card Desk', 'counter', 11, { opens: 'profile', label: 'Profile' })],
+    northRight: [R('Seminar Hall', 'seminar', 14), R('Computer Lab 1', 'lab', 14)],
+    southLeft: [R('Central Library (upper)', 'library', 27, { door: false, label: 'Enter from the ground floor' })],
+    southRight: [R('Computer Lab 2', 'lab', 14), R('Engineering E-101', 'classroom', 14)],
+    hall: R('Engineering Lounge', 'hall', 12),
+  },
+  {
+    id: '2',
+    name: '2nd floor',
+    title: 'Pharmacy, Mass Communication, Animation & Gaming, Fine Arts',
+    corridor: 'lightTile',
+    northLeft: [R('Pharmacognosy Lab', 'science', 9), R('Pharmaceutics Lab', 'science', 9), R('Pharmacology Lab', 'science', 11)],
+    northRight: [R('Animation Lecture A', 'classroom', 9), R('Animation Lecture B', 'classroom', 9), R('Digital Design Lab', 'studio', 11)],
+    southLeft: [R('Journalism & Mass Comm', 'classroom', 14), R('Pharma Chemistry Lab', 'science', 14)],
+    southRight: [R('Fine Arts Studio', 'design', 14), R('Fine Arts HOD', 'office', 7), R('Finance Room', 'office', 8, { opens: 'fees', label: 'Fees' })],
+    hall: R('Art Gallery', 'hall', 12, { label: 'Student paintings of the Himalayas' }),
+  },
+  {
+    id: '3',
+    name: '3rd floor',
+    title: 'School of Computing (CSE), Mac lab, electronics & electrical labs',
+    corridor: 'lightTile',
+    northLeft: [R('Computer Lab 3', 'lab', 14), R('Computer Lab 4', 'lab', 14)],
+    northRight: [R('CSE Staff Room', 'staff', 14), R('Mac Lab', 'lab', 14)],
+    southLeft: [R('Classroom 301', 'classroom', 9), R('Classroom 302', 'classroom', 9), R('Classroom 303', 'classroom', 11)],
+    southRight: [R('Basic Electronics Lab', 'science', 14), R('Basic Electrical Lab', 'science', 14)],
+    hall: R('Temples of Uttarakhand', 'hall', 12, { label: 'A gallery by the Fine Arts students' }),
+  },
+  {
+    id: '4',
+    name: '4th floor',
+    title: 'Fashion Design, Commerce, Physics & Chemistry, Labs 5, 11, 12',
+    corridor: 'lightTile',
+    northLeft: [R('Fashion Design Studio', 'design', 14), R('Fashion Display Room', 'design', 14)],
+    northRight: [R('Physics Lab', 'science', 14), R('Chemistry Lab', 'science', 14)],
+    southLeft: [R('Computer Lab 5', 'lab', 9), R('Computer Lab 11', 'lab', 9), R('Computer Lab 12', 'lab', 11)],
+    southRight: [R('School of Commerce', 'classroom', 14), R('Commerce Staff Room', 'staff', 14)],
+    hall: R('Fourth Floor Lounge', 'hall', 12),
+  },
+  {
+    id: '5',
+    name: '5th floor',
+    title: 'School of Law, Management, auditorium, library, Lab 6',
+    corridor: 'lightTile',
+    northLeft: [R('Law Classroom', 'classroom', 9), R('Moot Court', 'moot', 9), R('Law Library', 'library', 11)],
+    northRight: [R('Auditorium', 'auditorium', 27)],
+    southLeft: [R('Library & Reading Area', 'library', 14), R('Mass Comm Studio', 'studio', 14)],
+    southRight: [R('Computer Lab 6', 'lab', 9), R('Staff Room', 'staff', 9), R('School of Management', 'classroom', 11)],
+    hall: R('Rooftop View Lounge', 'hall', 12, { label: 'The best view of Dehradun' }),
+  },
 ];
-const FACADE = 'brick'; // the building's outside face, seen below the south wall
 
-// ---- build the grid -----------------------------------------------------------------
+// Fixed geometry shared by every floor
+const NORTH = { y: 0, h: 16 }; // rooms north of the corridor
+const CORRIDOR = { y: 15, h: 8 };
+const SOUTH = { y: 22, h: 16 };
+const WING_W = 27;
+const LEFT_X = 0;
+const CORE_X = 26; // the stair-and-lift core between the wings
+const CORE_W = 12;
+const RIGHT_X = CORE_X + CORE_W - 1;
+const OPENING = { x: 29, w: 6 }; // wide doorways from the core rooms into the corridor
+const LIFTS = [
+  { id: 'lift-boys', name: 'Lift (boys)', x: 27 },
+  { id: 'lift-girls', name: 'Lift (girls)', x: 35 },
+];
+const STAIRS = { x: 30, y: 4, w: 4, h: 6 };
 
-const cell = [...Array(H)].map(() => [...Array(W)].map(() => ({ kind: 'void', room: null })));
-const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-const get = (x, y) => (inside(x, y) ? cell[y][x] : { kind: 'void', room: null });
+// ---- build one floor ----------------------------------------------------------------------------------
 
-for (const r of ROOMS) {
-  for (let y = r.y; y < r.y + r.h; y++) {
-    for (let x = r.x; x < r.x + r.w; x++) {
-      const edge = x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1;
-      const c = cell[y][x];
-      if (edge) {
-        if (c.kind !== 'floor') c.kind = 'wall';
-      } else {
-        c.kind = 'floor';
-        c.room = r;
+function buildFloor(F) {
+  const cell = [...Array(H)].map(() => [...Array(W)].map(() => ({ kind: 'void', room: null })));
+  const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const get = (x, y) => (inside(x, y) ? cell[y][x] : { kind: 'void', room: null });
+
+  // lay out rooms
+  const rooms = [];
+  const addRoom = (r, x, y, w, h, side) => {
+    const k = KINDS[r.kind];
+    const room = { ...r, x, y, w, h, side, floor: r.floorTile ?? k.floor, walls: k.walls, opens: r.opens !== undefined ? r.opens : k.opens, label: r.label ?? k.label };
+    rooms.push(room);
+    return room;
+  };
+  const wing = (list, x0, band, side) => {
+    let x = x0;
+    list.forEach((r, i) => {
+      const w = i === list.length - 1 ? x0 + WING_W - x : r.w; // the last room fills the wing
+      addRoom(r, x, band.y, w, band.h, side);
+      x += w - 1;
+    });
+  };
+  wing(F.northLeft, LEFT_X, NORTH, 'N');
+  wing(F.northRight, RIGHT_X, NORTH, 'N');
+  wing(F.southLeft, LEFT_X, SOUTH, 'S');
+  wing(F.southRight, RIGHT_X, SOUTH, 'S');
+  const lifts = addRoom(R('Stairs & Lifts', 'lifts', CORE_W), CORE_X, NORTH.y, CORE_W, NORTH.h, 'N');
+  const hall = addRoom(F.hall, CORE_X, SOUTH.y, CORE_W, SOUTH.h, 'S');
+  const corridor = { name: 'Corridor', kind: 'corridor', x: 0, y: CORRIDOR.y, w: W, h: CORRIDOR.h, floor: F.corridor, walls: 'white' };
+
+  for (const r of [corridor, ...rooms]) {
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        const edge = x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1;
+        const c = cell[y][x];
+        if (edge) {
+          if (c.kind !== 'floor') c.kind = 'wall';
+        } else {
+          c.kind = 'floor';
+          c.room = r;
+        }
       }
     }
   }
-}
 
-// doorways: knock out the wall and let the corridor floor run in
-for (const r of ROOMS) {
-  const d = r.door;
-  if (d) {
-    const y = d.side === 'S' ? r.y + r.h - 1 : r.y;
-    for (let x = d.at; x < d.at + (d.width ?? 2); x++) Object.assign(cell[y][x], { kind: 'floor', room: ROOMS.find((o) => o.id === 'corridor'), doorway: true });
+  // doorways onto the corridor: 2 wide at the room's middle, 6 wide for the core rooms
+  const doorway = (x, y, w, room) => {
+    for (let i = 0; i < w; i++) Object.assign(cell[y][x + i], { kind: 'floor', room, doorway: true });
+  };
+  for (const r of rooms) {
+    if (r.door === false) continue;
+    const isCore = r === lifts || r === hall;
+    const dx = isCore ? OPENING.x : r.x + Math.floor(r.w / 2) - 1;
+    const dw = isCore ? OPENING.w : 2;
+    const y = r.side === 'N' ? r.y + r.h - 1 : r.y;
+    doorway(dx, y, dw, corridor);
+    r.door = { x: dx, w: dw, y };
   }
-  if (r.entrance) {
-    const y = r.y + r.h - 1;
-    for (let x = r.entrance.at; x < r.entrance.at + r.entrance.width; x++) Object.assign(cell[y][x], { kind: 'floor', room: r, doorway: true, exit: true });
+  if (F.entrance) {
+    const y = hall.y + hall.h - 1;
+    doorway(30, y, 4, hall);
+    hall.entrance = { x: 30, w: 4, y };
   }
-}
 
-// ---- layers -----------------------------------------------------------------------------
+  // ---- tile layers
+  const layer = () => new Array(W * H).fill(0);
+  const L = { floor: layer(), rugs: layer(), walls: layer(), furniture: layer(), decor: layer() };
+  const idx = (x, y) => y * W + x;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (cell[y][x].kind === 'floor') L.floor[idx(x, y)] = floorGid(cell[y][x].room.floor, x, y);
 
-const layer = () => new Array(W * H).fill(0);
-const floor = layer();
-const walls = layer();
-const rugs = layer();
-const furniture = layer();
-const decor = layer();
-const idx = (x, y) => y * W + x;
-
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (cell[y][x].kind === 'floor') floor[idx(x, y)] = floorGid(cell[y][x].room.floor, x, y);
-
-// wall tops
-const isWall = (x, y) => get(x, y).kind === 'wall';
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    if (!isWall(x, y)) continue;
-    const t = !isWall(x, y - 1), l = !isWall(x - 1, y), r = !isWall(x + 1, y);
-    const key = (t ? 't' : '') + (l ? 'l' : '') + (r ? 'r' : '') || 'none';
-    walls[idx(x, y)] = gid('rb', TOP[key] ?? TOP.none);
-  }
-}
-
-// wall faces: two tiles below every wall that has open space under it
-const face = [...Array(H)].map(() => new Array(W).fill(null)); // colour per face cell
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    if (!isWall(x, y) || isWall(x, y + 1)) continue;
-    const below = get(x, y + 1);
-    const colour = below.kind === 'void' ? FACADE : below.room.walls;
-    for (const dy of [1, 2]) {
-      const c = get(x, y + dy);
-      if (!inside(x, y + dy) || c.kind === 'wall' || c.doorway) break;
-      face[y + dy][x] = { colour, lower: dy === 2 };
+  const isWall = (x, y) => get(x, y).kind === 'wall';
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!isWall(x, y)) continue;
+      const t = !isWall(x, y - 1), l = !isWall(x - 1, y), r = !isWall(x + 1, y);
+      L.walls[idx(x, y)] = gid('rb', TOP[(t ? 't' : '') + (l ? 'l' : '') + (r ? 'r' : '') || 'none'] ?? TOP.none);
     }
   }
-}
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    const f = face[y][x];
-    if (!f) continue;
-    const same = (dx) => face[y][x + dx]?.colour === f.colour && face[y][x + dx]?.lower === f.lower;
-    const piece = same(-1) && same(1) ? 'mid' : same(1) ? 'left' : same(-1) ? 'right' : 'single';
-    walls[idx(x, y)] = faceGid(f.colour, piece, f.lower);
-    if (cell[y][x].kind === 'floor') cell[y][x].kind = 'face';
+
+  // wall faces, two tiles below any wall with open space under it
+  const face = [...Array(H)].map(() => new Array(W).fill(null));
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!isWall(x, y) || isWall(x, y + 1)) continue;
+      const below = get(x, y + 1);
+      const colour = below.kind === 'void' ? 'brick' : below.room.walls;
+      for (const dy of [1, 2]) {
+        const c = get(x, y + dy);
+        if (!inside(x, y + dy) || c.kind === 'wall' || c.doorway) break;
+        face[y + dy][x] = { colour, lower: dy === 2 };
+      }
+    }
   }
-}
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const f = face[y][x];
+      if (!f) continue;
+      const same = (dx) => face[y][x + dx]?.colour === f.colour && face[y][x + dx]?.lower === f.lower;
+      L.walls[idx(x, y)] = faceGid(f.colour, same(-1) && same(1) ? 'mid' : same(1) ? 'left' : same(-1) ? 'right' : 'single', f.lower);
+      if (cell[y][x].kind === 'floor') cell[y][x].kind = 'face';
+    }
+  }
 
-// ---- furniture ---------------------------------------------------------------------------
+  // ---- furniture
+  const used = [...Array(H)].map(() => new Array(W).fill(false));
+  const free = (x, y, w, h) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (!inside(x + dx, y + dy) || used[y + dy][x + dx] || get(x + dx, y + dy).kind !== 'floor') return false;
+    return true;
+  };
+  const stamp = (target, name, x, y, check) => {
+    const [sheet, c, r, w, h] = S[name];
+    if (check && !free(x, y, w, h)) return false;
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        if (!inside(x + dx, y + dy)) continue;
+        target[idx(x + dx, y + dy)] = at(sheet, c + dx, r + dy);
+        if (check) used[y + dy][x + dx] = true;
+      }
+    }
+    return true;
+  };
+  const place = (name, x, y) => stamp(L.furniture, name, x, y, true);
+  const hang = (name, x, y) => stamp(L.decor, name, x, y, false); // on a wall face
+  const rug = (name, x, y) => stamp(L.rugs, name, x, y, false);
+  // keep the way in clear: reserve the door columns all the way through the room
+  const reserve = (x, y, w, h) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (inside(x + dx, y + dy)) used[y + dy][x + dx] = true;
+  };
 
-function put(target, name, x, y) {
-  const [sheet, c, r, w, h] = S[name];
-  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (inside(x + dx, y + dy)) target[idx(x + dx, y + dy)] = at(sheet, c + dx, r + dy);
-}
-const place = (name, x, y) => put(furniture, name, x, y);
-const hang = (name, x, y) => put(decor, name, x, y); // on a wall face; no extra collision
-const rug = (name, x, y) => put(rugs, name, x, y);
+  for (const r of rooms) {
+    const ix0 = r.x + 1, ix1 = r.x + r.w - 2;
+    const iy0 = r.y + 3, iy1 = r.y + r.h - 2; // below the two face rows
+    const faceY = r.y + 1;
+    if (r.door?.w === 2) reserve(r.door.x, iy0, 2, iy1 - iy0 + 1);
+    furnish(r, { ix0, ix1, iy0, iy1, faceY, place, hang, rug, reserve });
+  }
 
-// Classroom 101 and 102: board on the north wall, teacher's desk, rows of student desks
-for (const ox of [0, 15]) {
-  hang('chalkboard', ox + 6, 1);
-  hang('boardBlank', ox + 9, 1);
-  hang('aircon', ox + 2, 1);
-  place('teacherDesk', ox + 6, 4);
-  place('globe', ox + 12, 3);
-  place('plantTall', ox + 1, 3);
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) place('schoolDesk', ox + 3 + col * 2, 7 + row * 2);
-  place('cubby', ox + 13, 10);
-}
+  // the core: stairs between two lifts, and an aisle to the corridor
+  reserve(STAIRS.x, STAIRS.y, STAIRS.w, STAIRS.h);
+  for (const lift of LIFTS) reserve(lift.x, 3, 2, 3);
+  reserve(OPENING.x, 10, OPENING.w, 5);
+  place('plantTall', CORE_X + 1, 11);
+  place('plantTall', CORE_X + CORE_W - 2, 11);
+  hang('corkboard', 31, 1);
 
-// Computer lab: three rows of workstations
-hang('boardChart', 36, 1);
-hang('aircon', 32, 1);
-hang('aircon', 41, 1);
-for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) place('workstation', 32 + col * 4, 4 + row * 3);
-place('printer', 43, 4);
-place('plantBush', 43, 10);
+  // corridor: plants and lockers against the north wall, never in front of a doorway or the core
+  for (const r of rooms) if (r.door?.w) reserve(r.door.x - 1, CORRIDOR.y + 1, r.door.w + 2, CORRIDOR.h - 2);
+  reserve(CORE_X, CORRIDOR.y + 1, CORE_W, CORRIDOR.h - 2);
+  for (let x = 2; x < W - 2; x += 5) place(x % 2 ? 'plantBush' : 'locker', x, CORRIDOR.y + 3);
 
-// HOD office
-hang('certificate', 48, 1);
-hang('certificate2', 49, 1);
-hang('picture', 54, 1);
-place('bigDesk', 50, 4);
-place('chairGrey', 51, 8);
-place('shelf', 46, 3);
-place('sofa', 54, 8);
-place('plantAloe', 56, 3);
-place('plantTall', 46, 10);
+  // ---- objects: rooms, signs, stairs, lifts, arrival points
+  const objects = [];
+  let id = 1;
+  const props = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== undefined).map(([name, value]) => ({ name, type: typeof value === 'boolean' ? 'bool' : 'string', value }));
+  const obj = (o) => objects.push({ id: id++, rotation: 0, visible: true, width: 0, height: 0, ...o });
 
-// Corridor: plants and lockers between doors, notice board
-for (const x of [5, 19, 38, 54]) place('plantBush', x, 16);
-for (const x of [7, 8, 9]) place('locker', x, 16);
-hang('corkboard', 28, 14);
-hang('poster', 44, 14);
+  for (const r of rooms) {
+    if (r === lifts) continue;
+    obj({ name: r.name, type: 'zone', x: (r.x + 1) * T, y: (r.y + 3) * T, width: (r.w - 2) * T, height: (r.h - 4) * T, properties: props({ opens: r.opens, label: r.label }) });
+    const signX = r.door?.x !== undefined ? (r.door.x + r.door.w / 2) * T : (r.x + r.w / 2) * T;
+    obj({ name: r.name, type: 'sign', x: signX, y: r.side === 'N' ? (r.y + r.h + 2.6) * T : (r.y - 0.4) * T, point: true });
+  }
+  obj({ name: 'Stairs', type: 'stairs', x: STAIRS.x * T, y: STAIRS.y * T, width: STAIRS.w * T, height: STAIRS.h * T, properties: props({ label: 'Walk up or down a floor' }) });
+  obj({ name: 'stairs', type: 'arrive', x: (STAIRS.x + STAIRS.w / 2) * T, y: (STAIRS.y + STAIRS.h + 1.5) * T, point: true });
+  for (const lift of LIFTS) {
+    obj({ name: lift.name, type: 'lift', x: lift.x * T, y: 3 * T, width: 2 * T, height: 2 * T, properties: props({ lift: lift.id, label: 'Choose a floor' }) });
+    obj({ name: lift.id, type: 'arrive', x: (lift.x + 1) * T, y: 5.5 * T, point: true });
+    obj({ name: lift.name, type: 'liftdoor', x: lift.x * T, y: 1 * T, width: 2 * T, height: 2 * T });
+  }
+  obj({ name: 'Stairs & Lifts', type: 'sign', x: (CORE_X + CORE_W / 2) * T, y: (NORTH.y + NORTH.h + 2.6) * T, point: true });
+  if (hall.entrance) {
+    obj({ name: 'spawn', type: 'arrive', x: (hall.entrance.x + 2) * T, y: (hall.entrance.y - 2) * T, point: true });
+    obj({ name: 'Main entrance', type: 'exit', x: hall.entrance.x * T, y: hall.entrance.y * T, width: hall.entrance.w * T, height: 3 * T, properties: props({ label: 'Campus grounds — coming soon' }) });
+  }
 
-// Library: shelves along the walls and in the middle, reading tables
-hang('worldMap', 4, 21);
-for (const [name, x] of [['bookshelf1', 1], ['bookshelf2', 4], ['bookshelf3', 7]]) place(name, x, 23);
-place('bookshelf4', 1, 27);
-place('bookshelf5', 1, 30);
-place('bookshelf6', 4, 30);
-place('bookshelf1', 7, 30);
-place('readingTable', 9, 26);
-place('readingTable', 13, 26);
-place('readingTable', 13, 30);
-place('globe', 15, 23);
-place('plantTall', 11, 23);
-rug('rugGreen', 9, 29);
-
-// Lobby: reception desk on the right, sofas on the left, and a clear walk from the entrance to the corridor
-place('deskWhite', 26, 27);
-place('chairOrange', 27, 29);
-place('sofa', 18, 30);
-place('armchair', 18, 27);
-place('coffeeTable', 20, 30);
-place('vending', 28, 23);
-place('plantTall', 18, 23);
-place('plantTall', 27, 33);
-place('plantBush', 19, 33);
-hang('poster', 24, 21);
-rug('rugBlue', 22, 30);
-
-// Exam cell
-hang('boardPie', 33, 21);
-place('copier', 31, 23);
-place('desk', 34, 25);
-place('chairGrey', 35, 27);
-place('printer', 37, 23);
-place('plantAloe', 37, 32);
-place('shelf', 31, 30);
-
-// Accounts
-hang('picture2', 42, 21);
-place('desk', 41, 25);
-place('chairGrey', 42, 27);
-place('fridge', 46, 23);
-place('desk', 41, 30);
-place('plantTall', 40, 23);
-place('coffeeStation', 46, 30);
-
-// Placement cell
-hang('boardChart', 52, 21);
-place('workstation', 49, 25);
-place('workstation', 53, 25);
-place('sofaL', 49, 30);
-place('coffeeTable', 53, 31);
-place('plantBush', 56, 23);
-place('snacks', 55, 30);
-
-// ---- objects: room zones, signs, spawn ------------------------------------------------------
-
-const objects = [];
-let nextObject = 1;
-for (const r of ROOMS) {
-  if (!r.opens) continue;
-  const zone = { x: (r.x + 1) * T, y: (r.y + 3) * T, w: (r.w - 2) * T, h: (r.h - 4) * T };
-  objects.push({
-    id: nextObject++,
-    name: r.name,
-    type: 'zone',
-    x: zone.x,
-    y: zone.y,
-    width: zone.w,
-    height: zone.h,
-    rotation: 0,
+  const tileLayer = (lid, name, data, collides) => ({
+    id: lid,
+    name,
+    type: 'tilelayer',
+    x: 0,
+    y: 0,
+    width: W,
+    height: H,
+    opacity: 1,
     visible: true,
-    properties: [
-      { name: 'opens', type: 'string', value: r.opens },
-      { name: 'label', type: 'string', value: r.label },
-    ],
+    data,
+    properties: collides ? [{ name: 'collides', type: 'bool', value: true }] : [],
   });
-  // door sign, centred over the doorway on the corridor side
-  if (r.door) {
-    const sx = (r.door.at + (r.door.width ?? 2) / 2) * T;
-    const sy = r.door.side === 'S' ? (r.y + r.h + 2.6) * T : (r.y - 0.4) * T;
-    objects.push({ id: nextObject++, name: r.name, type: 'sign', x: sx, y: sy, width: 0, height: 0, rotation: 0, visible: true, point: true });
-  }
-}
-const lobby = ROOMS.find((r) => r.id === 'lobby');
-objects.push({ id: nextObject++, name: 'spawn', type: 'spawn', x: (lobby.entrance.at + 2) * T, y: (lobby.y + lobby.h - 3) * T, width: 0, height: 0, rotation: 0, visible: true, point: true });
-objects.push({
-  id: nextObject++,
-  name: 'Main entrance',
-  type: 'exit',
-  x: lobby.entrance.at * T,
-  y: (lobby.y + lobby.h - 1) * T,
-  width: lobby.entrance.width * T,
-  height: 3 * T,
-  rotation: 0,
-  visible: true,
-  properties: [{ name: 'label', type: 'string', value: 'Campus grounds — coming soon' }],
-});
-
-// ---- write Tiled JSON ---------------------------------------------------------------------
-
-const tileLayer = (id, name, data, props = []) => ({ id, name, type: 'tilelayer', x: 0, y: 0, width: W, height: H, opacity: 1, visible: true, data, properties: props });
-const map = {
-  type: 'map',
-  version: '1.10',
-  tiledversion: '1.11.0',
-  orientation: 'orthogonal',
-  renderorder: 'right-down',
-  width: W,
-  height: H,
-  tilewidth: T,
-  tileheight: T,
-  infinite: false,
-  backgroundcolor: '#1d2433',
-  nextlayerid: 8,
-  nextobjectid: nextObject,
-  properties: [{ name: 'title', type: 'string', value: 'Academic Block — Ground Floor' }],
-  tilesets: Object.values(SHEETS).map((s) => ({
-    firstgid: s.firstgid,
-    name: s.name,
-    image: s.image,
-    imagewidth: s.w,
-    imageheight: s.h,
+  return {
+    type: 'map',
+    version: '1.10',
+    tiledversion: '1.11.0',
+    orientation: 'orthogonal',
+    renderorder: 'right-down',
+    width: W,
+    height: H,
     tilewidth: T,
     tileheight: T,
-    tilecount: s.count,
-    columns: s.cols,
-    margin: 0,
-    spacing: 0,
-  })),
-  layers: [
-    tileLayer(1, 'Floor', floor),
-    tileLayer(2, 'Rugs', rugs),
-    tileLayer(3, 'Walls', walls, [{ name: 'collides', type: 'bool', value: true }]),
-    tileLayer(4, 'Furniture', furniture, [{ name: 'collides', type: 'bool', value: true }]),
-    tileLayer(5, 'WallDecor', decor),
-    { id: 6, name: 'Zones', type: 'objectgroup', draworder: 'topdown', x: 0, y: 0, opacity: 1, visible: true, objects },
-  ],
-};
+    infinite: false,
+    backgroundcolor: '#1d2433',
+    nextlayerid: 7,
+    nextobjectid: id,
+    properties: [
+      { name: 'floor', type: 'string', value: F.id },
+      { name: 'title', type: 'string', value: `${F.name} — ${F.title}` },
+    ],
+    tilesets: Object.values(SHEETS).map((s) => ({ firstgid: s.firstgid, name: s.name, image: s.image, imagewidth: s.w, imageheight: s.h, tilewidth: T, tileheight: T, tilecount: s.count, columns: s.cols, margin: 0, spacing: 0 })),
+    layers: [
+      tileLayer(1, 'Floor', L.floor),
+      tileLayer(2, 'Rugs', L.rugs),
+      tileLayer(3, 'Walls', L.walls, true),
+      tileLayer(4, 'Furniture', L.furniture, true),
+      tileLayer(5, 'WallDecor', L.decor),
+      { id: 6, name: 'Zones', type: 'objectgroup', draworder: 'topdown', x: 0, y: 0, opacity: 1, visible: true, objects },
+    ],
+  };
+}
 
-const out = new URL('../client/public/maps/college.json', import.meta.url);
-mkdirSync(new URL('.', out), { recursive: true });
-writeFileSync(out, JSON.stringify(map));
-console.log(`wrote ${out.pathname} — ${W}×${H} tiles, ${objects.length} objects`);
+// ---- furniture sets per kind of room ------------------------------------------------------------------
+
+function furnish(r, { ix0, ix1, iy0, iy1, faceY, place, hang, rug }) {
+  const width = ix1 - ix0 + 1;
+  const grid = (name, w, h, x0, y0, stepX, stepY, rows = 99) => {
+    let n = 0;
+    for (let y = y0, row = 0; y + h - 1 <= iy1 && row < rows; y += stepY, row++) for (let x = x0; x + w - 1 <= ix1; x += stepX) if (place(name, x, y)) n++;
+    return n;
+  };
+  // first spot that's free (narrow rooms lose their middle to the walkway from the door)
+  const placeFirst = (name, spots) => spots.some(([x, y]) => place(name, x, y));
+  const corners = (name) => {
+    place(name, ix0, iy0);
+    place(name, ix1, iy1 - 1);
+  };
+
+  switch (r.kind) {
+    case 'classroom':
+      hang('chalkboard', ix0 + 1, faceY);
+      if (width >= 11) hang('boardBlank', ix1 - 3, faceY);
+      if (width >= 9) hang('aircon', ix0 + Math.floor(width / 2) - 1, faceY);
+      place('teacherDesk', ix0 + 1, iy0);
+      grid('schoolDesk', 1, 2, ix0 + 1, iy0 + 3, 2, 2);
+      place('plantTall', ix1, iy0);
+      break;
+    case 'lab':
+      hang('boardChart', ix0 + 1, faceY);
+      if (width >= 9) hang('aircon', ix1 - 2, faceY);
+      grid('workstation', 3, 2, ix0, iy0 + 1, 4, 3);
+      place('printer', ix1, iy0);
+      break;
+    case 'science':
+      hang('boardChart', ix0 + 1, faceY);
+      place('locker', ix0, iy0);
+      place('shelf', ix1 - 1, iy0);
+      grid('deskGrey', 3, 2, ix0 + 1, iy0 + 3, 4, 3);
+      break;
+    case 'library':
+      hang('worldMap', ix0 + 1, faceY);
+      for (let x = ix0, i = 0; x + 1 <= ix1; x += 3, i++) place(BOOKSHELVES[i % BOOKSHELVES.length], x, iy0);
+      if (iy1 - iy0 > 8) for (let x = ix0, i = 3; x + 1 <= ix1; x += 6, i++) place(BOOKSHELVES[i % BOOKSHELVES.length], x, iy0 + 4);
+      grid('readingTable', 3, 2, ix0 + 3, iy1 - 2, 5, 3, 1);
+      place('globe', ix1, iy0 + 4);
+      corners('plantTall');
+      if (width >= 12) rug('rugGreen', ix0 + Math.floor(width / 2) - 1, iy0 + 5);
+      break;
+    case 'office':
+      hang('certificate', ix0, faceY);
+      hang('certificate2', ix0 + 1, faceY);
+      if (width >= 7) hang('picture', ix1, faceY);
+      for (const x of [ix0 + Math.floor(width / 2) - 2, ix1 - 2, ix0]) {
+        if (place('bigDesk', x, iy0 + 1)) {
+          place('chairGrey', x + 1, iy0 + 5);
+          break;
+        }
+      }
+      place('shelf', ix0, iy1 - 2);
+      place('sofa', ix1 - 1, iy1 - 1);
+      place('plantAloe', ix1, iy0);
+      break;
+    case 'staff':
+      hang('picture', ix0 + 1, faceY);
+      hang('aircon', ix1 - 2, faceY);
+      grid('desk', 3, 2, ix0, iy0 + 1, 4, 3, 2);
+      place('coffeeStation', ix1 - 1, iy1 - 2);
+      place('sofa', ix0, iy1 - 1);
+      place('plantTall', ix1, iy0);
+      break;
+    case 'counter':
+      hang('boardPie', ix0 + 1, faceY);
+      for (let x = ix0; x + 2 <= ix1; x += 4) if (place('desk', x, iy0 + 2)) place('chairGrey', x + 1, iy0);
+      place('copier', ix1 - 1, iy0);
+      place('sofa', ix0, iy1 - 1);
+      place('armchair', ix0 + 2, iy1 - 1);
+      place('plantBush', ix1, iy1 - 1);
+      break;
+    case 'seminar':
+      hang('boardBlank', ix0 + 1, faceY);
+      hang('aircon', ix1 - 2, faceY);
+      grid('readingTable', 3, 2, ix0 + 1, iy0 + 3, 4, 3, 2);
+      grid('chairOrange', 1, 2, ix0 + 1, iy1 - 1, 2, 2, 1);
+      corners('plantTall');
+      break;
+    case 'moot':
+      hang('picture2', ix0 + 1, faceY);
+      placeFirst('bigDesk', [[ix0 + Math.floor(width / 2) - 2, iy0], [ix0, iy0], [ix1 - 2, iy0]]);
+      grid('readingTable', 3, 2, ix0, iy0 + 6, 4, 3, 1);
+      grid('chairOrange', 1, 2, ix0, iy1 - 1, 2, 2, 1);
+      break;
+    case 'auditorium':
+      hang('boardBlank', ix0 + Math.floor(width / 2) - 1, faceY);
+      hang('poster', ix0 + 2, faceY);
+      hang('poster', ix1 - 3, faceY);
+      rug('rugBlue', ix0 + Math.floor(width / 2) - 2, iy0);
+      for (let y = iy0 + 3; y + 1 <= iy1; y += 2) for (let x = ix0 + 1; x <= ix1 - 1; x++) if ((x - ix0) % 7 !== 0) place('chairOrange', x, y);
+      break;
+    case 'studio':
+      hang('boardChart', ix0 + 1, faceY);
+      grid('workstation', 3, 2, ix0, iy0 + 1, 4, 3, 2);
+      place('sofa', ix1 - 1, iy1 - 1);
+      place('coffeeTable', ix1 - 3, iy1 - 1);
+      place('plantBush', ix0, iy1 - 1);
+      break;
+    case 'design':
+      hang('poster', ix0 + 1, faceY);
+      hang('picture', ix1, faceY);
+      place('cubby', ix1 - 1, iy0);
+      grid('readingTable', 3, 2, ix0, iy0 + 3, 4, 3);
+      place('plantBush', ix0, iy0);
+      break;
+    case 'canteen':
+      place('vending', ix0, iy0);
+      place('snacks', ix0 + 2, iy0 + 1);
+      place('coffeeStation', ix0 + 4, iy0);
+      place('fridge', ix0 + 6, iy0);
+      hang('poster', ix0 + 9, faceY);
+      grid('coffeeTable', 2, 2, ix0 + 1, iy0 + 4, 4, 3);
+      place('plantTall', ix1, iy0);
+      break;
+    case 'workshop':
+      hang('boardChart', ix0 + 1, faceY);
+      place('shelf', ix0, iy0);
+      place('copier', ix1 - 1, iy0);
+      grid('deskGrey', 3, 2, ix0 + 1, iy0 + 4, 4, 3);
+      break;
+    case 'hall':
+      hang('poster', ix0 + 1, faceY);
+      hang('picture', ix1, faceY);
+      place('sofa', ix0, iy0 + 3);
+      place('sofa', ix1 - 1, iy0 + 3);
+      place('plantTall', ix0, iy1 - 1);
+      place('plantTall', ix1, iy1 - 1);
+      rug('rugBlue', ix0 + Math.floor(width / 2) - 1, iy0 + 4);
+      break;
+    default:
+      break; // parking stays empty
+  }
+}
+
+// ---- write the files ------------------------------------------------------------------------------
+
+const dir = new URL('../client/public/maps/', import.meta.url);
+mkdirSync(dir, { recursive: true });
+rmSync(new URL('college.json', dir), { force: true }); // the old single-floor draft
+for (const F of FLOORS) writeFileSync(new URL(`floor-${F.id}.json`, dir), JSON.stringify(buildFloor(F)));
+writeFileSync(
+  new URL('floors.json', dir),
+  JSON.stringify(
+    { building: 'GEHU Dehradun — main building', start: 'G', floors: FLOORS.map((F) => ({ id: F.id, name: F.name, title: F.title, map: `floor-${F.id}.json` })) },
+    null,
+    2,
+  ),
+);
+console.log(`wrote ${FLOORS.length} floors to ${dir.pathname}`);

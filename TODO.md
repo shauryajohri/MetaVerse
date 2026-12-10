@@ -4,13 +4,14 @@ Things we've agreed to do later. Move items to "Done" (or delete them) as they l
 
 ## Campus map
 
-Inside first, outside later. The ground floor of the academic block is walkable: `client/public/maps/college.json` (open it in Tiled to edit) with Phaser in `client/src/campus/`. The art lives in `client/public/limezu/` and is git-ignored.
+Inside first, outside later. The GEHU main building is walkable, all 7 floors (basement, ground, 1st–5th): `client/public/maps/floor-*.json` (open one in Tiled to edit), joined by stairs and two lifts, with Phaser in `client/src/campus/`. Which department is on which floor comes from student campus-tour videos; where rooms sit *within* a floor is our guess. The art lives in `client/public/limezu/` and is git-ignored.
 
+- [ ] Check the floors against the real building and move rooms that are in the wrong place (edit `FLOORS` in `scripts/build-college-map.mjs`, or the floor's .json in Tiled)
 - [ ] Buy the full **Modern Interiors** ($1.50+, https://limezu.itch.io/moderninteriors). We only have the free version: 4 characters, one small furniture sheet, and a non-commercial licence.
-- [ ] Polish the ground floor in Tiled: canteen, staff room, washrooms, stairs, doors, nicer library
+- [ ] Add washrooms, doors and the B.Tech lecture theatres (LT) — the videos don't say which floor the LTs are on
 - [ ] Furniture depth: the avatar should walk *behind* tall things (shelves, desks), not always in front
 - [ ] Pick your avatar (it's chosen by user id for now) and show other students on the map in real time
-- [ ] More floors and blocks (stairs/doors that switch maps)
+- [ ] Other blocks: the Agriculture building (BBA, B.Com, B.Sc classes) and the new B.Tech building
 - [ ] Outside campus: **Modern Exteriors** ($2.50 on sale, normally $5), laid out like the real GEHU campus (two domed blocks, the ground, courts, bus parking — noted from Google Maps)
 - [ ] Add the LimeZu credit to the app and README (required by the licence)
 
@@ -36,7 +37,7 @@ Inside first, outside later. The ground floor of the academic block is walkable:
 
 ## Done
 
-- [x] Walkable college interior (academic block ground floor): Phaser + Tiled map, avatar, collisions, rooms that open their dashboard pages
+- [x] Walkable GEHU main building, 7 floors joined by stairs and lifts: Phaser + Tiled maps, avatar, collisions, rooms that open their dashboard pages
 
 - [x] ERP-style records with demo data, modelled on the GEHU student portal: student fees (pay-now demo), exams & results, assignments, notices, grievances, placement, full profile and student card; teacher marks entry, assignments & review, notices, profile; admin fees, exams, notices, grievances, placement
 - [x] Teacher / mentor attendance marking (classes + PBL)
